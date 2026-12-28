@@ -30,7 +30,7 @@ between the two records of a pair, and a constant frequency difference of 0 to 9
 | `analysis/` | reduction, statistics, validation, figures (any computer) |
 | `data/` | reduced series of all 24 records, run table, sweeps; see `data/README.md` |
 | `figures/` | figures, photographs, numbers quoted in the text (`figure_numbers.csv`) |
-| `journal/` | per-unit log |
+| `journal/` | per-unit log; oscilloscope check of the clock (`clock_check/`) |
 | `LICENSES/` | licence of every file |
 
 ## Reproduce the tables and figures

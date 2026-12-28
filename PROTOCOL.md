@@ -46,6 +46,7 @@ Check it with the board unpowered:
 5. Repeat check 2.4.
 6. Connect OUT to CLK0 and GND to the ground of the Si5351A board. The connection is direct (DC-coupled).
    The receiver does not enumerate without this clock.
+   The waveform at the receiver input was not measured; `journal/clock_check/` describes a later check at the board end of the leads.
 
 ## 4. Programming two Si5351A boards with the same address
 
