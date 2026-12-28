@@ -9,6 +9,9 @@ absolute bound (measured per-sample SNR, two channels, two parameters fitted per
 block) and the expected value of this estimator in white noise are written beside the
 measured value. If the measured value exceeds the expected one at the native SNR, a
 contribution other than white noise is present there.
+
+--align-ms removes the start-time offset of the pair (start_offset_ms in
+data/run_table_raw.csv, column definition in analyze_series.py) before the analysis.
 """
 import argparse
 import csv
@@ -20,8 +23,8 @@ import numpy as np
 import coherence_lib as cl
 
 
-def noisy_copy(src, dst, n, sigma, rng):
-    raw = np.memmap(src, dtype=np.uint8, mode="r")[:2 * n]
+def noisy_copy(src, dst, first, n, sigma, rng):
+    raw = np.memmap(src, dtype=np.uint8, mode="r")[2 * first:2 * (first + n)]
     with open(dst, "wb") as f:
         for i in range(0, 2 * n, 1 << 22):
             x = raw[i:i + (1 << 22)].astype(np.float32)
@@ -38,10 +41,13 @@ def main():
     p.add_argument("--sigmas", default="0,2,4,8,16,32,48", help="added rms per I and Q, ADC counts")
     p.add_argument("--repeats", type=int, default=5)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--align-ms", type=float, default=0.0)
     p.add_argument("--out", default="results")
     a = p.parse_args()
     fa, fb = a.rec + "_ch0.iq", a.rec + "_ch1.iq"
-    n = min(cl.iq_num_samples(fa), cl.iq_num_samples(fb), int(a.sps * a.secs))
+    shift = int(round(a.align_ms * 1e-3 * a.sps))
+    ia, ib = max(shift, 0), max(-shift, 0)
+    n = min(cl.iq_num_samples(fa) - ia, cl.iq_num_samples(fb) - ib, int(a.sps * a.secs))
     nwin = int(a.sps * 0.1)
     rows = []
     with tempfile.TemporaryDirectory() as d:
@@ -49,11 +55,12 @@ def main():
         for s in [float(x) for x in a.sigmas.split(",")]:
             for r in range(a.repeats if s > 0 else 1):
                 rng = np.random.default_rng([a.seed, int(s * 1000), r])
-                noisy_copy(fa, ta, n, s, rng)
-                noisy_copy(fb, tb, n, s, rng)
+                noisy_copy(fa, ta, ia, n, s, rng)
+                noisy_copy(fb, tb, ib, n, s, rng)
                 m = cl.analyze_pair(ta, tb, a.sps)
                 ps = [cl.band_to_sample_snr_db(m[k], a.sps) for k in ("snr_a_db", "snr_b_db")]
-                rows.append(dict(added_rms_counts=s, repeat=r, snr_a_db=m["snr_a_db"],
+                rows.append(dict(record=Path(a.rec).name, align_ms=a.align_ms, seed=a.seed,
+                                 added_rms_counts=s, repeat=r, snr_a_db=m["snr_a_db"],
                                  snr_b_db=m["snr_b_db"], jitter_deg=m["jitter_deg"],
                                  jitter_dof_deg=m["jitter_dof_deg"],
                                  expected_white_deg=cl.white_noise_phase_deg(*ps, nwin),
