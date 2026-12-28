@@ -177,8 +177,7 @@ def main():
         print(f"    {status}  ({dur:.1f} с, temp={meta['board_temp_C']}°C)")
 
     print(f"\nГотово: {args.condition}, прогоны {args.start_run}..{last}. "
-          f"Дальше: python3 ../analysis/batch_analyze.py "
-          f"--condition {args.condition}")
+          f"Дальше: python3 ../analysis/extract_series.py --raw {args.out}, затем analyze_series.py")
 
 
 if __name__ == "__main__":

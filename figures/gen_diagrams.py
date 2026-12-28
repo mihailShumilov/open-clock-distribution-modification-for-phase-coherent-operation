@@ -1,9 +1,12 @@
+# SPDX-License-Identifier: MIT
+"""Block, bench and fan-out diagrams. Run from any directory."""
+from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle
 import numpy as np
-OUT="../figures/"
+OUT=str(Path(__file__).resolve().parent)+"/"
 BLUE="#1f77b4"; RED="#d62728"; GREY="#555"; GREEN="#2a8a3e"; BOX="#eef3fb"; BOXE="#3b6fb0"
 
 def box(ax,x,y,w,h,txt,fc=BOX,ec=BOXE,fs=9,bold=False):
@@ -41,10 +44,9 @@ arr(a2,1.4,4.85,1.4,4.6,c=GREEN); arr(a2,4.0,4.85,4.0,4.6,c=GREEN)
 a2.text(4.75,4.85,"CLK0",fontsize=8,color=GREEN,va="center")
 arr(a2,1.4,3.6,1.9,2.4); arr(a2,4.0,3.6,3.6,2.4)
 box(a2,1.6,1.4,2.3,1.0,"Host (Raspberry Pi)\nI2C clock cfg + USB")
-a2.text(3.0,0.7,"common reference -> coherent,\nbeat = 0 (fixed offset calibrated)",ha="center",va="center",
+a2.text(3.0,0.7,"common frequency reference;\nstart time and phase still need calibration",ha="center",va="center",
         fontsize=8.5,color=GREEN,style="italic")
-fig.suptitle("Figure 1. Clock-injection modification: independent vs shared reference",fontsize=12,fontweight="bold")
-fig.tight_layout(rect=[0,0,1,0.95]); fig.savefig(OUT+"fig_block_diagram.png",dpi=200); print("block ok")
+fig.tight_layout(); fig.savefig(OUT+"fig_block_diagram.png",dpi=200); print("block ok")
 
 # ============ Bench setup ============
 fig,ax=plt.subplots(figsize=(8.5,5.2)); ax.set_xlim(0,10); ax.set_ylim(0,7); ax.axis("off")
@@ -79,8 +81,7 @@ fig,ax=plt.subplots(figsize=(8.5,5.0)); ax.set_xlim(0,10); ax.set_ylim(0,7); ax.
 box(ax,0.3,3.0,1.8,0.8,"Si5351A\nCLK0 28.8MHz",fc="#eaf6ea",ec=GREEN)
 # 74AC04 body
 ax.add_patch(Rectangle((3.2,1.0),2.2,5.0,fc="#eef3fb",ec=BOXE,lw=1.5))
-ax.text(4.3,6.2,"74AC04",ha="center",fontsize=10,fontweight="bold")
-ax.text(4.3,5.75,"hex inverter",ha="center",fontsize=8,color=GREY)
+ax.text(3.3,5.7,"74AC04\nhex inverter",ha="left",va="center",fontsize=8.5)
 # input buffer inverter (gate1) + 5 output inverters in parallel
 def inv(ax,x,y,lbl=""):
     ax.add_patch(plt.Polygon([[x,y-0.18],[x,y+0.18],[x+0.36,y]],closed=True,fc="white",ec=BOXE,lw=1.2))
@@ -103,6 +104,6 @@ ax.plot([4.3,4.3],[1.0,0.5],color="k",lw=1.4); ax.text(4.3,0.36,"GND",ha="center
 ax.plot([7.0,7.0],[6.4,6.0],color=RED,lw=1.2); ax.text(7.5,6.2,"100nF decoupling",fontsize=7.5,color=RED,va="center")
 ax.plot([6.9,7.1],[6.0,6.0],color="k",lw=1.4); ax.plot([6.92,7.08],[5.92,5.92],color="k",lw=1.4)
 ax.plot([7.0,7.0],[5.92,5.6],color="k",lw=1.0)
-ax.set_title("Clock fan-out buffer (74AC04, 1->5) for arrays >2 channels",fontsize=11,fontweight="bold")
-ax.text(5.0,0.1,"Schematic representation; KiCad source [TODO].",ha="center",fontsize=7.5,color=GREY,style="italic")
+ax.set_title("PROPOSED, NOT TESTED: 74AC04 1-to-5 clock fan-out",fontsize=11,fontweight="bold")
+ax.text(5.0,0.1,"Functional diagram only. Not used for any measurement in the article.",ha="center",fontsize=7.5,color=GREY,style="italic")
 fig.tight_layout(); fig.savefig(OUT+"fig_fanout_74ac04.png",dpi=200); print("fanout ok")

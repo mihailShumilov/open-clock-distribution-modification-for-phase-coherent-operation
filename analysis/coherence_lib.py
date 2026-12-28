@@ -44,7 +44,7 @@ def iq_num_samples(filename):
 
 
 # -- frequency estimators --------------------------------------------------------
-def peak_freq(prod, fs):
+def peak_freq(prod, fs, max_hz=None):
     """FFT peak with parabolic interpolation of the magnitude [Hz].
 
     Only suitable for a COARSE beat. The rectangular-window parabola is strongly
@@ -53,7 +53,10 @@ def peak_freq(prod, fs):
     """
     spec = np.fft.fftshift(np.fft.fft(prod))
     freq = np.fft.fftshift(np.fft.fftfreq(len(prod), 1.0 / fs))
-    k = int(np.argmax(np.abs(spec)))
+    mag = np.abs(spec)
+    if max_hz is not None:
+        mag = np.where(np.abs(freq) <= max_hz, mag, 0.0)
+    k = int(np.argmax(mag))
     d = 0.0
     if 0 < k < len(spec) - 1:
         y0, y1, y2 = abs(spec[k - 1]), abs(spec[k]), abs(spec[k + 1])
@@ -187,13 +190,16 @@ def allan_deviation(phase_deg, m, dt, f0):
 
 
 # -- analysis of one pair ----------------------------------------------------------
-def tracked_phase(file_a, file_b, fs, sub_ms=10.0, block_ms=500.0):
+def tracked_phase(file_a, file_b, fs, sub_ms=10.0, block_ms=500.0, max_beat_hz=10e3):
     """Beat-tracked inter-channel phase at `sub_ms` resolution.
 
     Returns (phase_deg, phase_total_deg, vec, beats). phase_deg has the
     block-wise beat removed with a continuous rotation, so a jump in it is a
     jump of the signal, not of the processing. phase_total_deg contains the beat.
-    vec holds the complex sub-window means after derotation.
+    vec holds the complex sub-window means after derotation. The beat is searched only
+    within +/- max_beat_hz: the product of the two wideband signals also contains lines at
+    the difference between the test tone and any other strong carrier, and the unrestricted
+    search of release v1.0 occasionally locked to one of them.
     """
     n = min(iq_num_samples(file_a), iq_num_samples(file_b))
     nsub = int(round(fs * sub_ms / 1000.0))
@@ -206,7 +212,7 @@ def tracked_phase(file_a, file_b, fs, sub_ms=10.0, block_ms=500.0):
         a = load_iq_chunk(file_a, bi * nblk, nblk)
         b = load_iq_chunk(file_b, bi * nblk, nblk)
         prod = (a - a.mean()) * np.conj(b - b.mean())
-        fb = peak_freq(prod, fs)
+        fb = peak_freq(prod, fs, max_beat_hz)
         rot = acc + 2 * np.pi * fb * t
         vec.append((prod * np.exp(-1j * rot)).reshape(per, nsub).mean(axis=1))
         rot_sub.append(rot.reshape(per, nsub).mean(axis=1))
@@ -282,33 +288,27 @@ def analyze_pair(file_a, file_b, fs, win_ms=100.0, block_ms=500.0, sub_ms=10.0):
     }
 
 
-# Exclusion criteria. They are fixed here, before any record is analysed, and are
-# applied identically to both clock states. None of them looks at the jitter.
+# Quality criteria. None of them uses the phase residual. They were written for revision
+# R2, after the June 2026 records had been taken and inspected, and replace the filter of
+# release v1.0 (|beat| > 10 kHz or beat scatter > 2 kHz).
 CRITERIA = {
-    "len_mismatch_samples": 0,    # both files complete and equally long
-    "driver_lost": 0,             # receiver program reported no lost samples
     "max_steps": 0,               # no abrupt phase step > 15 deg within 10 ms
-    "max_abs_beat_hz": 10_000.0,  # the tone, not an interferer, dominates
-    "max_beat_wander_hz": 2_000.0,
+    "max_start_offset_ms": 100.0,  # shared-clock pairs only; not observable otherwise
     "min_snr_db": 20.0,           # 8 kHz reference bandwidth, both channels
 }
 
 
-def exclusion_reasons(m, n_a=None, n_b=None, n_expected=None, lost=None):
+def exclusion_reasons(n_a, n_b, n_expected, n_steps, snr_db, lost=None, start_offset_ms=None):
     r = []
-    if n_a is not None and n_a != n_b:
-        r.append("unequal_length")
-    if n_expected and min(n_a, n_b) < n_expected:
-        r.append("short_record")
+    if n_a != n_b or (n_expected and n_a < n_expected):
+        r.append("incomplete_record")
     if lost:
         r.append("driver_reported_loss")
-    if m["n_steps"] > CRITERIA["max_steps"]:
+    if n_steps > CRITERIA["max_steps"]:
         r.append("phase_step")
-    if abs(m["beat_hz"]) > CRITERIA["max_abs_beat_hz"]:
-        r.append("beat_magnitude")
-    if m["beat_wander_hz"] > CRITERIA["max_beat_wander_hz"]:
-        r.append("beat_variability")
-    if min(m["snr_a_db"], m["snr_b_db"]) < CRITERIA["min_snr_db"]:
+    if start_offset_ms is not None and abs(start_offset_ms) > CRITERIA["max_start_offset_ms"]:
+        r.append("start_offset")
+    if snr_db < CRITERIA["min_snr_db"]:
         r.append("low_snr")
     return r
 

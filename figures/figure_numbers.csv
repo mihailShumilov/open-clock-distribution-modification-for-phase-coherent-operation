@@ -1,71 +1,177 @@
 quantity,value,unit
-run04 slope,4.1517,mHz
-run04 slope,1.4946,deg/s
-run04 fixed calibration rms,24.859,deg
-run04 fixed calibration max,43.349,deg
-run04 largest step between windows,0.60766,deg
-run04 Allan deviation at 1 s,3.3659e-12,
-run04 Allan deviation at 5 s,1.2798e-12,
-run04 lag rms at 0.1 s,0.16917,deg
-run04 lag rms at 1 s,1.4797,deg
-run04 lag rms at 5 s,7.4546,deg
-run08 slope,-8.7454,mHz
-run08 slope,-3.1483,deg/s
-run08 fixed calibration rms,53.547,deg
-run08 fixed calibration max,93.096,deg
-run08 largest step between windows,0.56701,deg
-run08 Allan deviation at 1 s,7.8201e-12,
-run08 Allan deviation at 5 s,5.5027e-12,
-run08 lag rms at 0.1 s,0.32728,deg
-run08 lag rms at 1 s,3.1775,deg
-run08 lag rms at 5 s,15.731,deg
-run04 detrend 0.5 s pooled,0.044455,deg
-run04 detrend 0.5 s dof-corrected,0.057295,deg
-run04 detrend 1 s pooled,0.061293,deg
-run04 detrend 1 s dof-corrected,0.068413,deg
-run04 detrend 2 s pooled,0.06554,deg
-run04 detrend 2 s dof-corrected,0.06897,deg
-run04 detrend 5 s pooled,0.078737,deg
-run04 detrend 5 s dof-corrected,0.080227,deg
-run04 detrend 10 s pooled,0.11182,deg
-run04 detrend 10 s dof-corrected,0.11276,deg
-run04 detrend 15 s pooled,0.15554,deg
-run04 detrend 15 s dof-corrected,0.15632,deg
-run04 detrend 30 s pooled,0.28729,deg
-run04 detrend 30 s dof-corrected,0.28777,deg
-run08 detrend 0.5 s pooled,0.040537,deg
-run08 detrend 0.5 s dof-corrected,0.052246,deg
-run08 detrend 1 s pooled,0.06028,deg
-run08 detrend 1 s dof-corrected,0.067283,deg
-run08 detrend 2 s pooled,0.089622,deg
-run08 detrend 2 s dof-corrected,0.094312,deg
-run08 detrend 5 s pooled,0.2277,deg
-run08 detrend 5 s dof-corrected,0.23201,deg
-run08 detrend 10 s pooled,0.30593,deg
-run08 detrend 10 s dof-corrected,0.30852,deg
-run08 detrend 15 s pooled,0.40164,deg
-run08 detrend 15 s dof-corrected,0.40367,deg
-run08 detrend 30 s pooled,0.61027,deg
-run08 detrend 30 s dof-corrected,0.61129,deg
-window sweep slope 2-200 ms,-0.74909,
-window sweep slope 10-200 ms,-0.36488,
-SNR 40.8 dB measured/bound,2.7518,
-SNR 40.8 dB measured/expected for white noise,2.7274,
-SNR 34.9 dB measured/bound,1.8789,
-SNR 34.9 dB measured/expected for white noise,1.8164,
-SNR 30.0 dB measured/bound,1.3138,
-SNR 30.0 dB measured/expected for white noise,1.1912,
-SNR 24.3 dB measured/bound,0.90704,
-SNR 24.3 dB measured/expected for white noise,0.67532,
-SNR 18.4 dB measured/bound,1.5967,
-SNR 18.4 dB measured/expected for white noise,0.78588,
-SNR 12.6 dB measured/bound,2.7758,
-SNR 12.6 dB measured/expected for white noise,0.77308,
-SNR 9.2 dB measured/bound,3.8248,
-SNR 9.2 dB measured/expected for white noise,0.73585,
-bound at native SNR,0.017189,deg
-"excess over white noise at native SNR, rss",0.044006,deg
-"SNR sweep slope, 40.8-24.3 dB",-0.020586,decade/dB
-"SNR sweep slope, 24.3-9.2 dB",-0.091406,decade/dB
-baseline run01: windows with |step| > 90 deg,48.495,%
-baseline run02: windows with |step| > 90 deg,54.849,%
+"record 04, as recorded, window 1 ms, 1 s detrend",0.8145,deg
+"record 04, as recorded, window 2 ms, 1 s detrend",0.5912,deg
+"record 04, as recorded, window 5 ms, 1 s detrend",0.3408,deg
+"record 04, as recorded, window 10 ms, 1 s detrend",0.1996,deg
+"record 04, as recorded, window 20 ms, 1 s detrend",0.1394,deg
+"record 04, as recorded, window 50 ms, 1 s detrend",0.08823,deg
+"record 04, as recorded, window 100 ms, 1 s detrend",0.06267,deg
+"record 04, as recorded, window 200 ms, 1 s detrend",0.0452,deg
+"record 04, as recorded, log-log slope 10 to 200 ms",-0.4961,
+"record 04, start offset removed, window 1 ms, 1 s detrend",1.862,deg
+"record 04, start offset removed, window 2 ms, 1 s detrend",1.51,deg
+"record 04, start offset removed, window 5 ms, 1 s detrend",0.9552,deg
+"record 04, start offset removed, window 10 ms, 1 s detrend",0.09825,deg
+"record 04, start offset removed, window 20 ms, 1 s detrend",0.06592,deg
+"record 04, start offset removed, window 50 ms, 1 s detrend",0.04515,deg
+"record 04, start offset removed, window 100 ms, 1 s detrend",0.03244,deg
+"record 04, start offset removed, window 200 ms, 1 s detrend",0.02281,deg
+"record 04, start offset removed, log-log slope 10 to 200 ms",-0.4766,
+"record 08, as recorded, window 1 ms, 1 s detrend",9.891,deg
+"record 08, as recorded, window 2 ms, 1 s detrend",9.212,deg
+"record 08, as recorded, window 5 ms, 1 s detrend",6.447,deg
+"record 08, as recorded, window 10 ms, 1 s detrend",0.3977,deg
+"record 08, as recorded, window 20 ms, 1 s detrend",0.2859,deg
+"record 08, as recorded, window 50 ms, 1 s detrend",0.188,deg
+"record 08, as recorded, window 100 ms, 1 s detrend",0.1372,deg
+"record 08, as recorded, window 200 ms, 1 s detrend",0.1061,deg
+"record 08, as recorded, log-log slope 10 to 200 ms",-0.4449,
+"record 08, start offset removed, window 1 ms, 1 s detrend",1.535,deg
+"record 08, start offset removed, window 2 ms, 1 s detrend",1.213,deg
+"record 08, start offset removed, window 5 ms, 1 s detrend",0.7505,deg
+"record 08, start offset removed, window 10 ms, 1 s detrend",0.09336,deg
+"record 08, start offset removed, window 20 ms, 1 s detrend",0.06176,deg
+"record 08, start offset removed, window 50 ms, 1 s detrend",0.04061,deg
+"record 08, start offset removed, window 100 ms, 1 s detrend",0.02912,deg
+"record 08, start offset removed, window 200 ms, 1 s detrend",0.02102,deg
+"record 08, start offset removed, log-log slope 10 to 200 ms",-0.491,
+"record 08, white-noise bound, window 1 ms",0.2221,deg
+"record 08, white-noise bound, window 2 ms",0.1571,deg
+"record 08, white-noise bound, window 5 ms",0.09934,deg
+"record 08, white-noise bound, window 10 ms",0.07025,deg
+"record 08, white-noise bound, window 20 ms",0.04967,deg
+"record 08, white-noise bound, window 50 ms",0.03141,deg
+"record 08, white-noise bound, window 100 ms",0.02221,deg
+"record 08, white-noise bound, window 200 ms",0.01571,deg
+added 0 counts: SNR in 8 kHz,39.2,dB
+"added 0 counts: residual, mean of 1",0.02728,deg
+"added 0 counts: residual, SD",0,deg
+added 0 counts: measured/expected for white noise,1.572,
+added 1 counts: SNR in 8 kHz,36.55,dB
+"added 1 counts: residual, mean of 10",0.03164,deg
+"added 1 counts: residual, SD",0.001007,deg
+added 1 counts: measured/expected for white noise,1.334,
+added 2 counts: SNR in 8 kHz,33.06,dB
+"added 2 counts: residual, mean of 10",0.0432,deg
+"added 2 counts: residual, SD",0.002898,deg
+added 2 counts: measured/expected for white noise,1.199,
+added 4 counts: SNR in 8 kHz,28.05,dB
+"added 4 counts: residual, mean of 10",0.07409,deg
+"added 4 counts: residual, SD",0.004543,deg
+added 4 counts: measured/expected for white noise,1.088,
+added 8 counts: SNR in 8 kHz,22.33,dB
+"added 8 counts: residual, mean of 10",0.1665,deg
+"added 8 counts: residual, SD",0.005273,deg
+added 8 counts: measured/expected for white noise,1.056,
+added 16 counts: SNR in 8 kHz,16.4,dB
+"added 16 counts: residual, mean of 10",0.4451,deg
+"added 16 counts: residual, SD",0.02497,deg
+added 16 counts: measured/expected for white noise,0.9608,
+added 32 counts: SNR in 8 kHz,10.39,dB
+"added 32 counts: residual, mean of 10",1.573,deg
+"added 32 counts: residual, SD",0.07852,deg
+added 32 counts: measured/expected for white noise,0.9516,
+added 48 counts: SNR in 8 kHz,6.864,dB
+"added 48 counts: residual, mean of 10",3.437,deg
+"added 48 counts: residual, SD",0.2105,deg
+added 48 counts: measured/expected for white noise,0.9444,
+"excess over white noise at native SNR, rss",0.02105,deg
+"independent: detrend 0.5 s, median",8.846,deg
+"independent: detrend 0.5 s, min",3.252,deg
+"independent: detrend 0.5 s, max",20.1,deg
+"independent: detrend 1 s, median",33.37,deg
+"independent: detrend 1 s, min",12.22,deg
+"independent: detrend 1 s, max",75.19,deg
+"independent: detrend 2 s, median",128.6,deg
+"independent: detrend 2 s, min",46.26,deg
+"independent: detrend 2 s, max",288,deg
+"independent: detrend 5 s, median",725.9,deg
+"independent: detrend 5 s, min",277.1,deg
+"independent: detrend 5 s, max",1571,deg
+"independent: detrend 10 s, median",1899,deg
+"independent: detrend 10 s, min",1127,deg
+"independent: detrend 10 s, max",9199,deg
+"independent: detrend 15 s, median",4182,deg
+"independent: detrend 15 s, min",2019,deg
+"independent: detrend 15 s, max",1.083e+04,deg
+"independent: detrend 29 s, median",1.737e+04,deg
+"independent: detrend 29 s, min",8393,deg
+"independent: detrend 29 s, max",3.467e+04,deg
+"independent: RMS change at lag 0.1 s, median",4560,deg
+"independent: RMS change at lag 0.2 s, median",9122,deg
+"independent: RMS change at lag 0.3 s, median",1.368e+04,deg
+"independent: RMS change at lag 0.5 s, median",2.281e+04,deg
+"independent: RMS change at lag 0.7 s, median",3.194e+04,deg
+"independent: RMS change at lag 1 s, median",4.565e+04,deg
+"independent: RMS change at lag 1.5 s, median",6.849e+04,deg
+"independent: RMS change at lag 2.2 s, median",1.005e+05,deg
+"independent: RMS change at lag 3.2 s, median",1.461e+05,deg
+"independent: RMS change at lag 4.6 s, median",2.098e+05,deg
+"independent: RMS change at lag 6.8 s, median",3.093e+05,deg
+"independent: RMS change at lag 10 s, median",4.531e+05,deg
+"shared, as recorded: detrend 0.5 s, median",0.1033,deg
+"shared, as recorded: detrend 0.5 s, min",0.05634,deg
+"shared, as recorded: detrend 0.5 s, max",0.2776,deg
+"shared, as recorded: detrend 1 s, median",0.1234,deg
+"shared, as recorded: detrend 1 s, min",0.06357,deg
+"shared, as recorded: detrend 1 s, max",0.5949,deg
+"shared, as recorded: detrend 2 s, median",0.2367,deg
+"shared, as recorded: detrend 2 s, min",0.06836,deg
+"shared, as recorded: detrend 2 s, max",1.111,deg
+"shared, as recorded: detrend 5 s, median",0.5145,deg
+"shared, as recorded: detrend 5 s, min",0.09031,deg
+"shared, as recorded: detrend 5 s, max",2.079,deg
+"shared, as recorded: detrend 10 s, median",0.7775,deg
+"shared, as recorded: detrend 10 s, min",0.15,deg
+"shared, as recorded: detrend 10 s, max",2.345,deg
+"shared, as recorded: detrend 15 s, median",0.9085,deg
+"shared, as recorded: detrend 15 s, min",0.2462,deg
+"shared, as recorded: detrend 15 s, max",4.64,deg
+"shared, as recorded: detrend 29 s, median",1.912,deg
+"shared, as recorded: detrend 29 s, min",0.2997,deg
+"shared, as recorded: detrend 29 s, max",3.875,deg
+"shared, as recorded: RMS change at lag 0.1 s, median",0.238,deg
+"shared, as recorded: RMS change at lag 0.2 s, median",0.4224,deg
+"shared, as recorded: RMS change at lag 0.3 s, median",0.6139,deg
+"shared, as recorded: RMS change at lag 0.5 s, median",1.002,deg
+"shared, as recorded: RMS change at lag 0.7 s, median",1.388,deg
+"shared, as recorded: RMS change at lag 1 s, median",1.954,deg
+"shared, as recorded: RMS change at lag 1.5 s, median",2.87,deg
+"shared, as recorded: RMS change at lag 2.2 s, median",4.007,deg
+"shared, as recorded: RMS change at lag 3.2 s, median",5.423,deg
+"shared, as recorded: RMS change at lag 4.6 s, median",7.47,deg
+"shared, as recorded: RMS change at lag 6.8 s, median",10.55,deg
+"shared, as recorded: RMS change at lag 10 s, median",15.31,deg
+"shared, offset removed: detrend 0.5 s, median",0.04114,deg
+"shared, offset removed: detrend 0.5 s, min",0.02917,deg
+"shared, offset removed: detrend 0.5 s, max",0.06441,deg
+"shared, offset removed: detrend 1 s, median",0.05504,deg
+"shared, offset removed: detrend 1 s, min",0.02912,deg
+"shared, offset removed: detrend 1 s, max",0.08688,deg
+"shared, offset removed: detrend 2 s, median",0.07402,deg
+"shared, offset removed: detrend 2 s, min",0.03143,deg
+"shared, offset removed: detrend 2 s, max",0.1325,deg
+"shared, offset removed: detrend 5 s, median",0.1051,deg
+"shared, offset removed: detrend 5 s, min",0.04667,deg
+"shared, offset removed: detrend 5 s, max",0.2178,deg
+"shared, offset removed: detrend 10 s, median",0.1464,deg
+"shared, offset removed: detrend 10 s, min",0.05908,deg
+"shared, offset removed: detrend 10 s, max",0.5149,deg
+"shared, offset removed: detrend 15 s, median",0.2697,deg
+"shared, offset removed: detrend 15 s, min",0.05911,deg
+"shared, offset removed: detrend 15 s, max",0.459,deg
+"shared, offset removed: detrend 29 s, median",0.3275,deg
+"shared, offset removed: detrend 29 s, min",0.08071,deg
+"shared, offset removed: detrend 29 s, max",0.5934,deg
+"shared, offset removed: RMS change at lag 0.1 s, median",0.1695,deg
+"shared, offset removed: RMS change at lag 0.2 s, median",0.3267,deg
+"shared, offset removed: RMS change at lag 0.3 s, median",0.4754,deg
+"shared, offset removed: RMS change at lag 0.5 s, median",0.7803,deg
+"shared, offset removed: RMS change at lag 0.7 s, median",1.092,deg
+"shared, offset removed: RMS change at lag 1 s, median",1.56,deg
+"shared, offset removed: RMS change at lag 1.5 s, median",2.343,deg
+"shared, offset removed: RMS change at lag 2.2 s, median",3.444,deg
+"shared, offset removed: RMS change at lag 3.2 s, median",5.02,deg
+"shared, offset removed: RMS change at lag 4.6 s, median",7.237,deg
+"shared, offset removed: RMS change at lag 6.8 s, median",10.73,deg
+"shared, offset removed: RMS change at lag 10 s, median",15.8,deg

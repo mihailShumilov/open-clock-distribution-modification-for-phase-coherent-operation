@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: MIT
 """Per-record table from the reduced series written by extract_series.py.
 
-  python3 analysis/analyze_series.py --series data/series --out data/run_table.csv
+  python3 analysis/analyze_series.py --series data/series --out data
+
+Writes run_table.csv (all records, excluded ones with the reason) and phase/*.csv
+(100 ms phase of every record, nothing subtracted; for shared-clock records also the
+phase after removing the start offset, longest stretch without a phase step).
 """
 import argparse
 import csv
@@ -76,76 +80,108 @@ def longest_segment(steps, end=30.0, guard=0.1):
             edges[k + 1] - (guard if k < len(edges) - 2 else 0.0))
 
 
-def analyze(d):
-    cross, fs = d["cross"], float(d["fs"])
-    ph, beats = block_phase(cross)
+def step_list(pa, pb):
+    d = 360 * (pa - pb)
+    return cl.phase_steps(d[:len(d) // 10 * 10].reshape(-1, 10).mean(1))
+
+
+def snr_from_series(d):
+    """Tone SNR [dB] in 8 kHz per channel; noise floor = median over frequency
+    of the averaged spectrum."""
+    fs = float(d["fs"])
+    fr = np.fft.fftfreq(d["psd"].shape[1], 1 / fs)
+    away = (np.abs(fr - d["f0"]) > 20e3) & (np.abs(fr) > 20e3)
+    out = []
+    for i in range(2):
+        noise = np.median(d["psd"][i][away])
+        out.append(float(10 * np.log10(np.mean(np.abs(d["tone"][i]) ** 2) / (noise * 8000 / fs))))
+    return out
+
+
+def analyze(d, shared):
+    """Three views of one record.
+
+    residual_deg               statistic of the article as in release v1.0: product of the
+                               wideband signals, whole record, no alignment
+    segment_*, raw             tone phase only, longest stretch without a phase step
+    aligned_*                  the same after removing the start offset (shared clock only)
+    """
+    fs = float(d["fs"])
+    ph, beats = block_phase(d["cross"])
     pooled, dof = cl.pooled_std(cl.block_residuals(ph, 5))
     pa, pb = tone_track(d["tone"][0]), tone_track(d["tone"][1])
-    diff = 360 * (pa - pb)
-    s = diff[:len(diff) // 100 * 100].reshape(-1, 100).mean(1)
-    f, se = cl.slope_freq(s, 0.1)
-    x = np.arange(len(s))
-    det = s - np.polyval(np.polyfit(x, s, 1), x)
-    ten = diff[:len(diff) // 10 * 10].reshape(-1, 10).mean(1)
-    steps = cl.phase_steps(ten)
-    fr = np.fft.fftfreq(len(d["psd"][0]), 1 / fs)
-    snr = []
-    for i in range(2):
-        p_tone = np.mean(np.abs(d["tone"][i]) ** 2)
-        noise = (d["power"][i].mean() - p_tone)
-        off = (np.abs(fr - d["f0"]) > 20e3) & (np.abs(fr) > 20e3)
-        snr.append((10 * np.log10(p_tone / noise),
-                    10 * np.log10(p_tone / (np.median(d["psd"][i][off]) * 8000 / fs))))
-    ftone = np.diff(pa[::100]) / 0.1
-    return dict(jitter_deg=pooled, jitter_dof_deg=dof, beat_fft_median_hz=np.median(beats),
-                beat_fft_sd_hz=beats.std(ddof=1), beat_slope_hz=f, beat_slope_se_hz=se,
-                detrended_30s_deg=np.sqrt((det ** 2).sum() / (len(s) - 2)),
-                fixed_cal_rms_deg=np.sqrt(np.mean((s[10:] - s[:10].mean()) ** 2)),
-                snr8k_a_db=snr[0][1], snr8k_b_db=snr[1][1],
-                tone_to_rest_a_db=snr[0][0], tone_to_rest_b_db=snr[1][0],
-                clip_a=d["clip"][0].mean(), clip_b=d["clip"][1].mean(),
-                tone_offset_hz=float(d["f0"]), tone_drift_hz=ftone[-10:].mean() - ftone[:10].mean(),
-                n_steps=len(steps), largest_step_deg=max((abs(q) for _, q in steps), default=0.0))
-
-
-def analyze_aligned(d):
-    """Shared-clock records only: same statistics after removing the start offset."""
-    pa, pb = tone_track(d["tone"][0]), tone_track(d["tone"][1])
-    diff = 360 * (pa - pb)
-    lo, hi = longest_segment(cl.phase_steps(diff[:len(diff) // 10 * 10].reshape(-1, 10).mean(1)))
-    tau = start_offset(pa, pb, lo, hi)
-    mid = (lo + hi) / 2
-    halves = [start_offset(pa, pb, lo, mid), start_offset(pa, pb, mid, hi)]
-    y = aligned_phase(pa, pb, tau, lo, hi)
+    end = len(pa) * 1e-3
+    whole = aligned_phase(pa, pb, 0.0, 0.0, end)
+    slope, se = cl.slope_freq(whole, 0.1)
+    steps = step_list(pa, pb)
+    lo, hi = longest_segment(steps, end)
     raw = aligned_phase(pa, pb, 0.0, lo, hi)
-    res, slope = line_residual(y)
-    return dict(segment_start_s=lo, segment_end_s=hi, start_offset_ms=tau * 1e3,
-                start_offset_half1_ms=halves[0] * 1e3, start_offset_half2_ms=halves[1] * 1e3,
-                segment_detrended_deg=line_residual(raw)[0], aligned_detrended_deg=res,
-                aligned_slope_mhz=slope * 1e3,
-                segment_jitter_deg=cl.pooled_std(cl.block_residuals(raw, 5))[0],
-                aligned_jitter_deg=cl.pooled_std(cl.block_residuals(y, 5))[0])
+    snr = snr_from_series(d)
+    seg = cl.pooled_std(cl.block_residuals(raw, 5))
+    r = dict(residual_deg=pooled, residual_dof_deg=dof, beat_fft_median_hz=float(np.median(beats)),
+             beat_fft_sd_hz=float(beats.std(ddof=1)), slope_hz=slope, slope_se_hz=se,
+             detrended_30s_deg=line_residual(whole)[0],
+             fixed_cal_rms_deg=float(np.sqrt(np.mean((whole[10:] - whole[:10].mean()) ** 2))),
+             snr8k_a_db=snr[0], snr8k_b_db=snr[1], tone_offset_hz=float(d["f0"]),
+             deg_per_lost_sample=360 * float(d["f0"]) / fs,
+             clip_fraction=float(d["clip"].mean()), n_steps=len(steps),
+             largest_step_deg=float(max((abs(q) for _, q in steps), default=0.0)),
+             step_times_s=" ".join(f"{i * 0.01:.2f}" for i, _ in steps),
+             segment_start_s=lo, segment_end_s=hi, segment_residual_deg=seg[0],
+             segment_detrended_deg=line_residual(raw)[0])
+    rho = [cl.band_to_sample_snr_db(x, fs) for x in snr]
+    r["white_noise_residual_deg"] = cl.crb_phase_deg(*rho, int(fs * 0.1)) * cl.detrend_factor(5)
+    phases = dict(time_s=np.arange(len(whole)) * 0.1, phase_deg=whole)
+    if shared:
+        tau = start_offset(pa, pb, lo, hi)
+        mid = (lo + hi) / 2
+        y = aligned_phase(pa, pb, tau, lo, hi)
+        res, f = line_residual(y)
+        r.update(start_offset_ms=tau * 1e3,
+                 start_offset_first_half_ms=start_offset(pa, pb, lo, mid) * 1e3,
+                 start_offset_second_half_ms=start_offset(pa, pb, mid, hi) * 1e3,
+                 aligned_residual_deg=cl.pooled_std(cl.block_residuals(y, 5))[0],
+                 aligned_detrended_deg=res, aligned_slope_mhz=f * 1e3)
+        phases["aligned"] = (max(lo, lo - tau), y)
+    return r, phases
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--series", default="data/series")
-    p.add_argument("--out", default="data/run_table.csv")
+    p.add_argument("--out", default="data")
     a = p.parse_args()
+    out = Path(a.out)
+    (out / "phase").mkdir(parents=True, exist_ok=True)
     rows = []
     for f in sorted(Path(a.series).glob("*.npz")):
         d = np.load(f)
         cond, run = re.match(r"(\w+)_run(\d+)", f.stem).groups()
         meta = json.loads(str(d["meta"]))
-        r = dict(condition=cond, run=run, timestamp=meta.get("timestamp", ""),
-                 n_samples_a=int(d["n_samples"][0]), n_samples_b=int(d["n_samples"][1]))
-        r.update(analyze(d))
-        if cond == "shared":
-            r.update(analyze_aligned(d))
-        rows.append(r)
-        print({k: (round(float(v), 5) if isinstance(v, (float, np.floating)) else v) for k, v in r.items()})
+        na, nb = (int(x) for x in d["n_samples"])
+        m, ph = analyze(d, cond == "shared")
+        want = int(meta["len_s"] * float(d["fs"])) if "len_s" in meta else None
+        why = cl.exclusion_reasons(na, nb, want, m["n_steps"], min(m["snr8k_a_db"], m["snr8k_b_db"]),
+                                   meta.get("lost_reports"), m.get("start_offset_ms"))
+        rows.append(dict(condition=cond, session=meta.get("session") or meta.get("timestamp", "")[:10],
+                         run=run, timestamp=meta.get("timestamp", ""), included=int(not why),
+                         exclusion_reason=";".join(why), n_samples_a=na, n_samples_b=nb, **m))
+        cols, head = [ph["time_s"], ph["phase_deg"]], "time_s,phase_deg"
+        np.savetxt(out / "phase" / f"{f.stem}.csv", np.column_stack(cols), fmt="%.4f",
+                   delimiter=",", header=head, comments="")
+        if "aligned" in ph:
+            t0, y = ph["aligned"]
+            np.savetxt(out / "phase" / f"{f.stem}_aligned.csv",
+                       np.column_stack([t0 + np.arange(len(y)) * 0.1, y]), fmt="%.4f",
+                       delimiter=",", header=head, comments="")
+        print(f"{f.stem}: residual {m['residual_deg']:.4f} deg"
+              + (f", aligned {m['aligned_residual_deg']:.4f} deg, start offset "
+                 f"{m['start_offset_ms']:+.2f} ms" if cond == "shared" else "")
+              + (f"  EXCLUDED: {';'.join(why)}" if why else ""))
+    if not rows:
+        raise SystemExit(f"no .npz in {a.series}")
     keys = list(dict.fromkeys(k for r in rows for k in r))
-    with open(a.out, "w", newline="") as f:
+    with open(out / "run_table.csv", "w", newline="") as f:
         w = csv.DictWriter(f, keys)
         w.writeheader()
         w.writerows([{k: (f"{v:.6g}" if isinstance(v, (float, np.floating)) else v) for k, v in r.items()}

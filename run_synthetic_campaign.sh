@@ -1,21 +1,24 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# Complete run without hardware: records -> metrics -> table. About 1 GB of scratch space.
+# Complete run without hardware: records -> series -> run table -> summary. The
+# parameters of every record are stored in its .json. About 1 GB of scratch space.
 #   sh run_synthetic_campaign.sh [output directory]
 set -e
 OUT=${1:-results/synthetic}
 RAW=$(mktemp -d)
-# baseline runs 01-03: frequency random walk typical of the measured records and 2x stronger
 trap 'rm -r "$RAW"' EXIT
+mkdir -p "$OUT"
+S="python3 analysis/make_synthetic.py --out $RAW --len 10 --snr-db 13 --tone-fm 3 --tone-fm-period 8"
 for i in 01 02 03; do
-  W=1.2; [ $i = 03 ] && W=2.6
-  python3 analysis/make_synthetic.py --out "$RAW" --tag baseline_run$i --session B --beat -150 --jitter 0 --wander $W --len 5 --seed 1$i
-  python3 analysis/make_synthetic.py --out "$RAW" --tag shared_run$i --session S1 --beat 0.0042 --jitter 0.05 --len 5 --seed 2$i
+  W=1.2; [ $i = 03 ] && W=2.6   # frequency random walk, Hz per square root of second
+  $S --tag baseline_run$i --beat -150 --jitter 0 --wander $W --seed 1$i
 done
-python3 analysis/make_synthetic.py --out "$RAW" --tag shared_run04 --session S1 --jitter 0.05 --len 5 --slip-at 2.2 --seed 204
-python3 analysis/batch_analyze.py --raw "$RAW" --condition baseline --out "$OUT"
-python3 analysis/batch_analyze.py --raw "$RAW" --condition shared --out "$OUT"
-python3 analysis/aggregate_table.py "$OUT/baseline_metrics.csv" "$OUT/shared_metrics.csv" --out "$OUT"
-python3 analysis/characterize_floor.py --rec "$RAW/shared_run01" --out "$OUT" --block-ms 1000
-python3 analysis/jitter_vs_snr_sweep.py --rec "$RAW/shared_run01" --secs 2 --repeats 2 --sigmas 0,16 --out "$OUT"
-python3 analysis/export_phase.py --rec "$RAW/shared_run01" --out "$OUT"
+$S --tag shared_run01 --beat 0.0045 --jitter 0.02 --start-offset-ms 3.1 --seed 201
+$S --tag shared_run02 --beat 0.0045 --jitter 0.02 --start-offset-ms -2.7 --seed 202
+$S --tag shared_run03 --beat 0 --jitter 0.02 --start-offset-ms 0 --seed 203
+$S --tag shared_run04 --jitter 0.02 --start-offset-ms 3.1 --slip-at 3.2 --slip-samples 5 --seed 204
+$S --tag shared_run05 --jitter 0.02 --start-offset-ms -400 --seed 205
+python3 analysis/extract_series.py --raw "$RAW" --out "$OUT/series"
+python3 analysis/analyze_series.py --series "$OUT/series" --out "$OUT"
+python3 analysis/aggregate_table.py "$OUT/run_table.csv" --out "$OUT"
+python3 analysis/jitter_vs_snr_sweep.py --rec "$RAW/shared_run01" --align-ms 3.1 --secs 4 --repeats 2 --sigmas 0,8,32 --out "$OUT"

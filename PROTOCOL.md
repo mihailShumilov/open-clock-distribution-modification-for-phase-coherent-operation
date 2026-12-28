@@ -80,21 +80,29 @@ used. The tone (100 MHz) lies in the FM broadcast band and must dominate at both
 
 `rtl_sdr -g 0` switches this program to automatic gain; use a value from the list printed by
 `rtl_test`. The two receivers are started as separate processes. Their records therefore begin at
-different times, and the offset changes from run to run. It is not corrected by this package.
+different times, and the offset changes from run to run (3 ms typical, 0.67 s in one of our 12
+records). Section 9 estimates it.
 
-## 8. Exclusion criteria
+## 8. Quality criteria
 
-They are fixed in `analysis/coherence_lib.py` (`CRITERIA`) before the analysis, do not use the
-phase residual, and are the same for both clock states: complete and equally long files, no loss
-reported by the receiver program, no abrupt phase step above 15 degrees, tone dominant
-(beat magnitude and variability), SNR at least 20 dB in 8 kHz. A loss of k samples shifts the
-phase by k times 30 degrees at a tone offset of fs/12, so losses that are multiples of 12 samples
-are not visible as a step. Excluded records stay in the tables together with the reason.
+`CRITERIA` in `analysis/coherence_lib.py`. They do not use the phase residual: complete and equally long
+files, no loss reported by the receiver program, no abrupt phase step above 15 degrees, start offset
+below 100 ms (shared clock only; for independent clocks it cannot be determined), SNR at least 20 dB in
+8 kHz. They were written after the June 2026 records had been inspected; for new measurements fix them
+before the capture. A loss of k samples shifts the phase by about k times 31 degrees at the tone offset
+used here, so some losses are not visible as a step; a change of the start offset within a record
+reveals losses above about 0.1 ms. Rejected records stay in the tables together with the reason.
 
 ## 9. Analysis
 
-    python3 analysis/batch_analyze.py --raw raw_iq --condition baseline --out results
-    python3 analysis/batch_analyze.py --raw raw_iq --condition shared --out results
-    python3 analysis/aggregate_table.py results/baseline_metrics.csv results/shared_metrics.csv
+    python3 analysis/extract_series.py --raw raw_iq --out data/series
+    python3 analysis/analyze_series.py --series data/series --out data
+    python3 analysis/aggregate_table.py data/run_table.csv --out data
+    python3 analysis/make_figures.py --data data --out figures
+
+The start offset is found from the slow frequency change of the test tone, which both receivers
+see: a time offset tau turns it into an apparent phase change 360 tau (f(t) - f(0)). It needs a
+tone whose frequency changes by about 1 Hz or more during the record. A noise source common to both
+channels is the more general method and is what KrakenSDR uses.
 
 Without hardware: `sh run_synthetic_campaign.sh` and `python3 analysis/validate.py`.
