@@ -9,6 +9,7 @@ Licence: CC-BY-4.0.
 | `summary_table.csv`, `.md` | means, SD, Student-t intervals, bootstrap ratios (`aggregate_table.py`) |
 | `phase/*.csv` | 100 ms phase of every record, nothing subtracted; `*_aligned.csv` after removing the start offset, longest part without a phase step |
 | `snr_sweep_shared_run08.csv` | noise added to raw record shared_run08, 10 independent realisations per level (`jitter_vs_snr_sweep.py --align-ms=-3.05`, seeds 11 to 15 with two repeats each) |
+| `units12_shared.npz` | one 25.6 s pair of receivers #1 and #2 on the shared clock, FM broadcast signals, 2026-06-08 (`analysis/units12.py`) |
 | `r1/` | tables behind the previous version of the article, kept for comparison |
 
 ## Sessions

@@ -35,7 +35,7 @@ between the two records of a pair, and a constant frequency difference of 0 to 9
 
 ## Reproduce the tables and figures
 
-Tested with Python 3.11, numpy 2.x and matplotlib 3.x (`pip install -r requirements.txt`). About one minute.
+Tested with Python 3.13, numpy 2.5 and matplotlib 3.11 (`pip install -r requirements.txt`). About one minute.
 
 ```bash
 python3 analysis/analyze_series.py --series data/series --out data

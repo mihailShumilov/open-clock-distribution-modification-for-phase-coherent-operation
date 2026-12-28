@@ -104,6 +104,6 @@ ax.plot([4.3,4.3],[1.0,0.5],color="k",lw=1.4); ax.text(4.3,0.36,"GND",ha="center
 ax.plot([7.0,7.0],[6.4,6.0],color=RED,lw=1.2); ax.text(7.5,6.2,"100nF decoupling",fontsize=7.5,color=RED,va="center")
 ax.plot([6.9,7.1],[6.0,6.0],color="k",lw=1.4); ax.plot([6.92,7.08],[5.92,5.92],color="k",lw=1.4)
 ax.plot([7.0,7.0],[5.92,5.6],color="k",lw=1.0)
-ax.set_title("PROPOSED, NOT TESTED: 74AC04 1-to-5 clock fan-out",fontsize=11,fontweight="bold")
+ax.set_title("Proposed extension: 74AC04 1-to-5 clock fan-out (not characterised)",fontsize=11,fontweight="bold")
 ax.text(5.0,0.1,"Functional diagram only. Not used for any measurement in the article.",ha="center",fontsize=7.5,color=GREY,style="italic")
 fig.tight_layout(); fig.savefig(OUT+"fig_fanout_74ac04.png",dpi=200); print("fanout ok")
