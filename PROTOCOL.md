@@ -40,8 +40,8 @@ Check it with the board unpowered:
 ## 3. Modification
 
 1. Shield the inductor and the electrolytic capacitor next to Y2 with polyimide tape.
-2. Remove the oscillator with hot air and clean the pads.
-3. Solder one thin PTFE-insulated lead to OUT and one to GND. Leave Vcc and NC open.
+2. Remove the oscillator with hot air (300-330 deg C) and clean the pads.
+3. Solder one PTFE-insulated lead (0.07 mm2, 100 mm, equal length for all receivers) to OUT and one to GND. Leave Vcc and NC open.
 4. Fix both leads mechanically where they leave the board.
 5. Repeat check 2.4.
 6. Connect OUT to CLK0 and GND to the ground of the Si5351A board. The connection is direct (DC-coupled).
