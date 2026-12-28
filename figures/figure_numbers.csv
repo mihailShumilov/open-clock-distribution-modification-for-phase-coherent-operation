@@ -1,0 +1,71 @@
+quantity,value,unit
+run04 slope,4.1517,mHz
+run04 slope,1.4946,deg/s
+run04 fixed calibration rms,24.859,deg
+run04 fixed calibration max,43.349,deg
+run04 largest step between windows,0.60766,deg
+run04 Allan deviation at 1 s,3.3659e-12,
+run04 Allan deviation at 5 s,1.2798e-12,
+run04 lag rms at 0.1 s,0.16917,deg
+run04 lag rms at 1 s,1.4797,deg
+run04 lag rms at 5 s,7.4546,deg
+run08 slope,-8.7454,mHz
+run08 slope,-3.1483,deg/s
+run08 fixed calibration rms,53.547,deg
+run08 fixed calibration max,93.096,deg
+run08 largest step between windows,0.56701,deg
+run08 Allan deviation at 1 s,7.8201e-12,
+run08 Allan deviation at 5 s,5.5027e-12,
+run08 lag rms at 0.1 s,0.32728,deg
+run08 lag rms at 1 s,3.1775,deg
+run08 lag rms at 5 s,15.731,deg
+run04 detrend 0.5 s pooled,0.044455,deg
+run04 detrend 0.5 s dof-corrected,0.057295,deg
+run04 detrend 1 s pooled,0.061293,deg
+run04 detrend 1 s dof-corrected,0.068413,deg
+run04 detrend 2 s pooled,0.06554,deg
+run04 detrend 2 s dof-corrected,0.06897,deg
+run04 detrend 5 s pooled,0.078737,deg
+run04 detrend 5 s dof-corrected,0.080227,deg
+run04 detrend 10 s pooled,0.11182,deg
+run04 detrend 10 s dof-corrected,0.11276,deg
+run04 detrend 15 s pooled,0.15554,deg
+run04 detrend 15 s dof-corrected,0.15632,deg
+run04 detrend 30 s pooled,0.28729,deg
+run04 detrend 30 s dof-corrected,0.28777,deg
+run08 detrend 0.5 s pooled,0.040537,deg
+run08 detrend 0.5 s dof-corrected,0.052246,deg
+run08 detrend 1 s pooled,0.06028,deg
+run08 detrend 1 s dof-corrected,0.067283,deg
+run08 detrend 2 s pooled,0.089622,deg
+run08 detrend 2 s dof-corrected,0.094312,deg
+run08 detrend 5 s pooled,0.2277,deg
+run08 detrend 5 s dof-corrected,0.23201,deg
+run08 detrend 10 s pooled,0.30593,deg
+run08 detrend 10 s dof-corrected,0.30852,deg
+run08 detrend 15 s pooled,0.40164,deg
+run08 detrend 15 s dof-corrected,0.40367,deg
+run08 detrend 30 s pooled,0.61027,deg
+run08 detrend 30 s dof-corrected,0.61129,deg
+window sweep slope 2-200 ms,-0.74909,
+window sweep slope 10-200 ms,-0.36488,
+SNR 40.8 dB measured/bound,2.7518,
+SNR 40.8 dB measured/expected for white noise,2.7274,
+SNR 34.9 dB measured/bound,1.8789,
+SNR 34.9 dB measured/expected for white noise,1.8164,
+SNR 30.0 dB measured/bound,1.3138,
+SNR 30.0 dB measured/expected for white noise,1.1912,
+SNR 24.3 dB measured/bound,0.90704,
+SNR 24.3 dB measured/expected for white noise,0.67532,
+SNR 18.4 dB measured/bound,1.5967,
+SNR 18.4 dB measured/expected for white noise,0.78588,
+SNR 12.6 dB measured/bound,2.7758,
+SNR 12.6 dB measured/expected for white noise,0.77308,
+SNR 9.2 dB measured/bound,3.8248,
+SNR 9.2 dB measured/expected for white noise,0.73585,
+bound at native SNR,0.017189,deg
+"excess over white noise at native SNR, rss",0.044006,deg
+"SNR sweep slope, 40.8-24.3 dB",-0.020586,decade/dB
+"SNR sweep slope, 24.3-9.2 dB",-0.091406,decade/dB
+baseline run01: windows with |step| > 90 deg,48.495,%
+baseline run02: windows with |step| > 90 deg,54.849,%

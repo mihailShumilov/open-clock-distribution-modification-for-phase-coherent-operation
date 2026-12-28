@@ -12,19 +12,19 @@ record_campaign.py — запись серии парных IQ для A/B ког
 
 Запуск (пример):
   # baseline на стоковых стиках (dev 0/1, серийники для журнала):
-  python3 record_campaign.py --condition baseline --runs 12 \
+  python3 record_campaign.py --session S1 --condition baseline --runs 12 \
       --dev-a 0 --dev-b 1 --sn-a 3003 --sn-b 3004 \
-      --freq 99.8e6 --gain 29.7 --sps 2.4e6 --len 30 \
+      --freq 99.8e6 --gain 32.8 --sps 2.4e6 --len 30 \
       --tx "Si5351 #2 CW 100.0 MHz" --out ../raw_iq
 
   # shared на модифицированных стиках на общем CLK0:
-  python3 record_campaign.py --condition shared --runs 12 \
+  python3 record_campaign.py --session S1 --condition shared --runs 12 \
       --dev-a 0 --dev-b 1 --sn-a 1 --sn-b 2 \
-      --freq 99.8e6 --gain 29.7 --sps 2.4e6 --len 30 \
+      --freq 99.8e6 --gain 32.8 --sps 2.4e6 --len 30 \
       --tx "Si5351 #2 CW 100.0 MHz" --out ../raw_iq
 
 Замечания:
-  * gain: задавать ВАЛИДНОЕ значение R820T2 (…28.0 29.7 32.8…). 0 = AGC! (LESSONS §«gain»)
+  * gain: задавать значение из списка rtl_test (…28.0 29.7 32.8…). `rtl_sdr -g 0` включает AGC.
   * CW не ставить ровно в центр приёмника — сместить ~200 кГц от --freq,
     чтобы несущая не попала в DC-спайк. Анализ сам найдёт пик.
   * между записями скрипт по флагу --replug-every просит реплаг/прогрев,
@@ -35,8 +35,11 @@ record_campaign.py — запись серии парных IQ для A/B ког
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -56,10 +59,10 @@ def board_temp_c():
         return None
 
 
-def record_pair(dev_a, dev_b, freq, gain, sps, n_samples, path_a, path_b):
+def record_pair(dev_a, dev_b, freq, gain, sps, n_samples, path_a, path_b, extra=()):
     """Запустить два rtl_sdr параллельно, дождаться завершения обоих."""
     base = ["rtl_sdr", "-f", str(int(freq)), "-s", str(int(sps)),
-            "-g", str(gain), "-n", str(int(n_samples))]
+            "-g", str(gain), "-n", str(int(n_samples)), *extra]
     cmd_a = base + ["-d", str(dev_a), path_a]
     cmd_b = base + ["-d", str(dev_b), path_b]
     # запускаем максимально близко по времени
@@ -71,7 +74,16 @@ def record_pair(dev_a, dev_b, freq, gain, sps, n_samples, path_a, path_b):
         sys.stderr.write(f"rtl_sdr dev {dev_a} код {pa.returncode}:\n{ea.decode(errors='ignore')}\n")
     if pb.returncode != 0:
         sys.stderr.write(f"rtl_sdr dev {dev_b} код {pb.returncode}:\n{eb.decode(errors='ignore')}\n")
-    return pa.returncode == 0 and pb.returncode == 0
+    logs = [e.decode(errors="ignore") for e in (ea, eb)]
+    return pa.returncode == 0 and pb.returncode == 0, logs
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for part in iter(lambda: f.read(1 << 22), b""):
+            h.update(part)
+    return h.hexdigest()
 
 
 def main():
@@ -83,10 +95,14 @@ def main():
     ap.add_argument("--sn-a", default="", help="серийник/метка стика A (журнал)")
     ap.add_argument("--sn-b", default="", help="серийник/метка стика B (журнал)")
     ap.add_argument("--freq", type=float, default=99.8e6, help="центр приёмника, Гц")
-    ap.add_argument("--gain", type=float, default=29.7, help="валидный gain R820T2")
+    ap.add_argument("--gain", type=float, default=32.8, help="ручной gain; 0 у rtl_sdr = AGC")
     ap.add_argument("--sps", type=float, default=2.4e6)
     ap.add_argument("--len", type=float, default=30.0, help="длина записи, с")
     ap.add_argument("--tx", default="", help="описание тест-источника CW")
+    ap.add_argument("--session", required=True,
+                    help="acquisition session label, e.g. 2027-01-10a; never reused")
+    ap.add_argument("--rtl-sdr-args", default="",
+                    help="extra options passed to rtl_sdr verbatim (check `rtl_sdr -h` first)")
     ap.add_argument("--out", default="../raw_iq")
     ap.add_argument("--start-run", type=int, default=1,
                     help="с какого номера прогона начинать (для дозаписи)")
@@ -95,8 +111,8 @@ def main():
     args = ap.parse_args()
 
     if args.gain == 0:
-        print("ВНИМАНИЕ: gain=0 у R820T2 = AGC! Задай валидный ручной gain "
-              "(напр. 29.7). См. LESSONS.")
+        print("ВНИМАНИЕ: в rtl_sdr -g 0 включает AGC! Задай валидный ручной gain "
+              "(напр. 32.8).")
         sys.exit(1)
     if not shutil.which("rtl_sdr"):
         print("rtl_sdr не найден в PATH. Установи rtl-sdr (apt install rtl-sdr).")
@@ -125,12 +141,14 @@ def main():
 
         print(f"[run {run}/{last}] запись {tag} …", flush=True)
         t0 = time.time()
-        ok = record_pair(args.dev_a, args.dev_b, args.freq, args.gain,
-                         args.sps, n_samples, path_a, path_b)
+        ok, logs = record_pair(args.dev_a, args.dev_b, args.freq, args.gain,
+                               args.sps, n_samples, path_a, path_b,
+                               shlex.split(args.rtl_sdr_args))
         dur = time.time() - t0
 
         meta = {
             "timestamp": dt.datetime.now().isoformat(timespec="seconds"),
+            "session": args.session,
             "condition": args.condition,
             "run": f"{run:02d}",
             "freq_MHz": round(args.freq / 1e6, 4),
@@ -145,6 +163,11 @@ def main():
             "dev_b": args.dev_b,
             "capture_wall_s": round(dur, 1),
             "ok": ok,
+            "rtl_sdr_args": args.rtl_sdr_args,
+            "rtl_sdr_log": logs,
+            "lost_reports": sum(len(re.findall(r"lost|short write|dropped", x, re.I)) for x in logs),
+            "bytes": [os.path.getsize(x) if os.path.exists(x) else 0 for x in (path_a, path_b)],
+            "sha256": [sha256(x) if os.path.exists(x) else None for x in (path_a, path_b)],
             "notes": "",
         }
         with open(os.path.join(args.out, tag + ".json"), "w") as f:

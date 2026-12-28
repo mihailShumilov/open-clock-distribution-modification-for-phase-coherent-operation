@@ -1,128 +1,186 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Data figures of the article, drawn only from tables on disk.
+
+  python3 analysis/make_figures.py --data data --out figures
+
+Reads run_table.csv, shared_run04_phase.csv, shared_run08_phase.csv,
+floor_shared_run04.csv and jitter_vs_snr_shared_run08.csv. Prints the numbers quoted
+in the text and writes them to <out>/figure_numbers.csv.
 """
-make_figures.py — публикационные фигуры Статьи 1 (HardwareX).
-
-Читает сохранённые фазовые массивы results/phases/*.npy (из batch_analyze.py) и
-results/*_metrics.csv, строит:
-
-  fig1_phase_timeseries.png — φ_AB(t) одной baseline и одной shared записи
-                              (наглядно: ~13.6° разброс против полки).
-  fig2_jitter_by_condition.png — джиттер по всем прогонам, baseline vs shared
-                                 (strip + mean±σ); ось log.
-
-Запуск:
-  python3 make_figures.py --out ../results [--win-ms 100]
-
-Лицензия: MIT.
-"""
-
 import argparse
 import csv
-import glob
-import os
+from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 
+import coherence_lib as cl
 
-def _mpl():
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    return plt
-
-
-def load_phase(out, cond, run=None):
-    """Загрузить фазовый .npy (град). Если run=None — первый по порядку."""
-    pat = os.path.join(out, "phases", f"{cond}_run*.npy")
-    files = sorted(glob.glob(pat))
-    if not files:
-        return None, None
-    if run is not None:
-        want = os.path.join(out, "phases", f"{cond}_run{run}.npy")
-        files = [want] if want in files else files
-    f = files[0]
-    return np.degrees(np.load(f)), os.path.basename(f).replace(".npy", "")
+BLUE, RED, GREY = "#1f77b4", "#d62728", "#777777"
+COLORS = {"04": BLUE, "08": "#e08214"}
+DT, F0 = 0.1, 100e6
+plt.rcParams.update({"font.size": 9, "axes.grid": True, "grid.alpha": 0.3, "legend.fontsize": 8,
+                     "savefig.dpi": 300, "figure.constrained_layout.use": True})
 
 
-def fig_timeseries(out, win_ms):
-    plt = _mpl()
-    fig, ax = plt.subplots(figsize=(6.5, 4.2))
-    dt = win_ms / 1000.0
-    plotted = False
-    for cond, color in (("baseline", "#d62728"), ("shared", "#1f77b4")):
-        ph, tag = load_phase(out, cond)
-        if ph is None:
-            continue
-        ph = ph - np.mean(ph)  # убрать константный offset для наглядности
-        t = np.arange(len(ph)) * dt
-        ax.plot(t, ph, color=color, lw=1.0,
-                label=f"{cond} (σ={ph.std(ddof=1):.2f}°)")
-        plotted = True
-    if not plotted:
-        print("(нет фазовых массивов — fig1 пропущена)")
-        return
-    ax.set_xlabel("Время, с")
-    ax.set_ylabel("Межканальная фаза φ_AB, ° (offset убран)")
-    ax.set_title("Фазовая когерентность пары RTL-SDR: до/после общего клока")
-    ax.grid(True, alpha=0.3)
-    ax.legend()
-    fig.tight_layout()
-    p = os.path.join(out, "fig1_phase_timeseries.png")
-    fig.savefig(p, dpi=200)
-    print(f"→ {p}")
-
-
-def fig_jitter_by_condition(out):
-    plt = _mpl()
-    data = {}
-    for fp in sorted(glob.glob(os.path.join(out, "*_metrics.csv"))):
-        if fp.endswith("measurement_log.csv"):
-            continue
-        cond = os.path.basename(fp).replace("_metrics.csv", "")
-        with open(fp) as f:
-            vals = [float(r["jitter_deg_std"]) for r in csv.DictReader(f)
-                    if r.get("jitter_deg_std")]
-        if vals:
-            data[cond] = vals
-    if not data:
-        print("(нет *_metrics.csv — fig2 пропущена)")
-        return
-    order = sorted(data, key=lambda c: (0 if c == "baseline" else
-                                        1 if c == "shared" else 2, c))
-    fig, ax = plt.subplots(figsize=(5.5, 4.2))
-    for i, cond in enumerate(order):
-        vals = np.array(data[cond])
-        x = np.full(len(vals), i) + np.random.uniform(-0.07, 0.07, len(vals))
-        ax.scatter(x, vals, s=28, alpha=0.7, zorder=3,
-                   color="#d62728" if cond == "baseline" else "#1f77b4")
-        m, sd = vals.mean(), vals.std(ddof=1) if len(vals) > 1 else 0
-        ax.errorbar(i, m, yerr=sd, fmt="_", color="k", capsize=6,
-                    markersize=22, lw=1.5, zorder=4)
-        ax.annotate(f"{m:.2f}±{sd:.2f}°", (i, m), textcoords="offset points",
-                    xytext=(14, 0), va="center", fontsize=9)
-    ax.set_yscale("log")
-    ax.set_xticks(range(len(order)))
-    ax.set_xticklabels([f"{c}\n(n={len(data[c])})" for c in order])
-    ax.set_ylabel("Residual jitter, ° (log)")
-    ax.set_title("Остаточный джиттер по прогонам")
-    ax.grid(True, axis="y", which="both", alpha=0.3)
-    fig.tight_layout()
-    p = os.path.join(out, "fig2_jitter_by_condition.png")
-    fig.savefig(p, dpi=200)
-    print(f"→ {p}")
+def table(path):
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="../results")
-    ap.add_argument("--win-ms", type=float, default=100.0)
-    args = ap.parse_args()
-    try:
-        import matplotlib  # noqa
-    except ImportError:
-        raise SystemExit("matplotlib не установлен: pip install matplotlib")
-    fig_timeseries(args.out, args.win_ms)
-    fig_jitter_by_condition(args.out)
+    p = argparse.ArgumentParser()
+    p.add_argument("--data", default="data")
+    p.add_argument("--out", default="figures")
+    a = p.parse_args()
+    data, out = Path(a.data), Path(a.out)
+    nums = []
+
+    def note(name, value, unit):
+        nums.append((name, f"{value:.5g}", unit))
+
+    # Residual per record
+    rows = table(data / "run_table.csv")
+    fig, ax = plt.subplots(figsize=(6.2, 3.6))
+    groups = [("baseline", "B", "Independent TCXOs\n(n = 12)"), ("shared", "S1", "Shared clock,\nsession S1 (n = 8)"),
+              ("shared", "S2", "Shared clock, session S2\n(n = 9 + 3 excluded)")]
+    for i, (cond, ses, _) in enumerate(groups):
+        r = [x for x in rows if x["condition"] == cond and x["session"] == ses]
+        x = i + np.linspace(-0.25, 0.25, len(r))
+        y = np.array([float(q["jitter_deg"]) for q in r])
+        inc = np.array([q["included"] == "1" for q in r])
+        c = RED if cond == "baseline" else BLUE
+        ax.plot(x[inc], y[inc], "o", color=c, ms=5)
+        ax.plot(x[~inc], y[~inc], "o", mfc="none", color=GREY, ms=6,
+                label="excluded by the R1 beat filter")
+        ax.hlines(y[inc].mean(), i - 0.32, i + 0.32, color="k", lw=1.2, label="mean of included" if i == 0 else None)
+    ax.set_yscale("log")
+    ax.set_xticks(range(3), [g[2] for g in groups])
+    ax.set_ylabel("Filtered phase residual, deg\n(100 ms windows, 0.5 s detrend)")
+    h, lab = ax.get_legend_handles_labels()
+    d = dict(zip(lab, h))
+    ax.legend(d.values(), d.keys(), loc="upper right")
+    fig.savefig(out / "fig_residual_per_record.png")
+    plt.close(fig)
+
+    # Phase of the two archived shared-clock records
+    ph = {r: np.genfromtxt(data / f"shared_run{r}_phase.csv", delimiter=",", names=True)["phase_deg"]
+          for r in COLORS}
+    t = np.arange(300) * DT
+    fig, axs = plt.subplots(2, 1, figsize=(6.2, 4.6), sharex=True)
+    for r, y in ph.items():
+        f, _ = cl.slope_freq(y, DT)
+        det = y - np.polyval(np.polyfit(t, y, 1), t)
+        axs[0].plot(t, y - y[:10].mean(), color=COLORS[r], label=f"record {r}: slope {f * 1e3:+.2f} mHz")
+        axs[1].plot(t, det, color=COLORS[r], label=f"record {r}: rms {np.sqrt((det ** 2).sum() / 298):.2f} deg")
+        fixed = y[10:] - y[:10].mean()
+        note(f"run{r} slope", f * 1e3, "mHz")
+        note(f"run{r} slope", f * 360, "deg/s")
+        note(f"run{r} fixed calibration rms", np.sqrt(np.mean(fixed ** 2)), "deg")
+        note(f"run{r} fixed calibration max", np.abs(fixed).max(), "deg")
+        note(f"run{r} largest step between windows", np.abs(np.diff(y)).max(), "deg")
+        for tau in (1, 5):
+            note(f"run{r} Allan deviation at {tau} s", cl.allan_deviation(y, int(tau / DT), DT, F0), "")
+        for lag in (0.1, 1, 5):
+            note(f"run{r} lag rms at {lag} s", cl.lag_rms(y, int(round(lag / DT))), "deg")
+    axs[0].set_ylabel("Phase relative to\nfirst second, deg")
+    axs[1].set_ylabel("After one 30 s\nlinear fit, deg")
+    axs[1].set_xlabel("Time, s")
+    for x in axs:
+        x.legend()
+    fig.savefig(out / "fig_phase_timeseries.png")
+    plt.close(fig)
+
+    # Sensitivity to the detrending interval
+    fig, ax = plt.subplots(figsize=(6.2, 3.4))
+    ks = [5, 10, 20, 50, 100, 150, 300]
+    for r, y in ph.items():
+        v = [cl.pooled_std(cl.block_residuals(y, k)) for k in ks]
+        ax.loglog([k * DT for k in ks], [q[1] for q in v], "o-", color=COLORS[r], label=f"record {r}, dof-corrected")
+        ax.loglog([k * DT for k in ks], [q[0] for q in v], "x:", color=COLORS[r], label=f"record {r}, pooled SD as in R1")
+        for k, q in zip(ks, v):
+            note(f"run{r} detrend {k * DT:g} s pooled", q[0], "deg")
+            note(f"run{r} detrend {k * DT:g} s dof-corrected", q[1], "deg")
+    ax.set_xlabel("Detrending interval, s")
+    ax.set_ylabel("Phase residual, deg")
+    ax.legend()
+    fig.savefig(out / "fig_detrend_sensitivity.png")
+    plt.close(fig)
+
+    # Residual versus integration window
+    w = table(data / "floor_shared_run04.csv")
+    x = np.array([float(q["win_ms"]) for q in w])
+    y = np.array([float(q["jitter_pooled_deg"]) for q in w])
+    s_all = np.polyfit(np.log10(x), np.log10(y), 1)[0]
+    s_long = np.polyfit(np.log10(x[2:]), np.log10(y[2:]), 1)[0]
+    note("window sweep slope 2-200 ms", s_all, "")
+    note("window sweep slope 10-200 ms", s_long, "")
+    fig, ax = plt.subplots(figsize=(6.2, 3.4))
+    ax.loglog(x, y, "o-", color=BLUE, label=f"measured, record 04 (slope {s_all:.2f}; {s_long:.2f} from 10 ms)")
+    ax.loglog(x, y[2] * np.sqrt(x[2] / x), "--", color=GREY, label="slope $-1/2$ through the 10 ms point")
+    ax.set_xlabel("Integration window, ms")
+    ax.set_ylabel("Phase residual, deg\n(5 s detrend)")
+    ax.legend()
+    fig.savefig(out / "fig_window_sweep.png")
+    plt.close(fig)
+
+    # Residual versus SNR with the absolute bound
+    w = table(data / "jitter_vs_snr_shared_run08.csv")
+    x = np.array([float(q["snr_8khz_db"]) for q in w])
+    y = np.array([float(q["jitter_pooled_deg"]) for q in w])
+    fs, n = 2.4e6, 240_000
+    # The R1 estimator took the median noise bin for its mean and so read 1.59 dB high.
+    median_bias = -10 * np.log10(np.log(2))
+
+    def bound(snr, fn=cl.crb_phase_deg):
+        rho = cl.band_to_sample_snr_db(snr - median_bias, fs)
+        return fn(rho, rho, n) * cl.detrend_factor(5)
+
+    e = np.array([bound(s, cl.white_noise_phase_deg) for s in x])
+    b = np.array([bound(s) for s in x])
+    for s, q, z, w1 in zip(x, y, b, e):
+        note(f"SNR {s} dB measured/bound", q / z, "")
+        note(f"SNR {s} dB measured/expected for white noise", q / w1, "")
+    note("bound at native SNR", b[0], "deg")
+    note("excess over white noise at native SNR, rss", np.sqrt(y[0] ** 2 - e[0] ** 2), "deg")
+    note("SNR sweep slope, 40.8-24.3 dB", np.polyfit(x[:4], np.log10(y[:4]), 1)[0], "decade/dB")
+    note("SNR sweep slope, 24.3-9.2 dB", np.polyfit(x[3:], np.log10(y[3:]), 1)[0], "decade/dB")
+    fig, ax = plt.subplots(figsize=(6.2, 3.6))
+    ax.semilogy(x, y, "o-", color=BLUE, label="measured, record 08 (one noise realisation)")
+    xx = np.linspace(8, 42, 50)
+    ax.semilogy(xx, [bound(s, cl.white_noise_phase_deg) for s in xx], "-", color=RED, lw=1,
+                label="expected for white noise, this estimator")
+    ax.semilogy(xx, [bound(s) for s in xx], "--", color=GREY, lw=1, label="Cramer-Rao bound")
+    ax.set_xlabel("Tone SNR in 8 kHz as computed in R1, dB")
+    ax.set_ylabel("Phase residual, deg\n(100 ms windows, 0.5 s detrend)")
+    ax.legend()
+    fig.savefig(out / "fig_snr_sweep.png")
+    plt.close(fig)
+
+    # Lag structure function
+    fig, ax = plt.subplots(figsize=(6.2, 3.4))
+    ms = np.unique(np.round(np.geomspace(1, 100, 16)).astype(int))
+    for r, y in ph.items():
+        det = y - np.polyval(np.polyfit(t, y, 1), t)
+        ax.loglog(ms * DT, [cl.lag_rms(y, m) for m in ms], "o-", color=COLORS[r], label=f"record {r}")
+        ax.loglog(ms * DT, [cl.lag_rms(det, m) for m in ms], "x:", color=COLORS[r],
+                  label=f"record {r}, 30 s linear trend removed")
+    ax.set_xlabel("Lag, s")
+    ax.set_ylabel("RMS phase change, deg")
+    ax.legend()
+    fig.savefig(out / "fig_structure_function.png")
+    plt.close(fig)
+
+    for r in ("01", "02"):
+        y = np.genfromtxt(data / f"baseline_run{r}_phase.csv", delimiter=",", names=True)["phase_deg"]
+        note(f"baseline run{r}: windows with |step| > 90 deg", 100 * np.mean(np.abs(np.diff(y)) > 90), "%")
+    with open(out / "figure_numbers.csv", "w", newline="") as f:
+        csv.writer(f).writerows([("quantity", "value", "unit"), *nums])
+    for q in nums:
+        print("{:48s} {:>10s} {}".format(*q))
 
 
 if __name__ == "__main__":

@@ -1,61 +1,84 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""
-batch_analyze.py — прогон beat-tracked анализа по всем записям состояния,
-с авто-исключением засорённых (FM/USB-дроп) записей, и сводной статистикой.
+"""Analyse every pair of records of one condition.
 
-  python3 batch_analyze.py --raw ../raw_iq --condition baseline
-  python3 batch_analyze.py --raw ../raw_iq --condition shared
+  python3 analysis/batch_analyze.py --raw raw_iq --condition baseline --out results
 
-Соглашение имён: <condition>_run<NN>_{ch0,ch1}.iq (+ .json опц.).
-Метод — см. coherence_lib.analyze_pair (поблочный трекинг бита). Лицензия: MIT.
+Expects <condition>_run<NN>_ch0.iq / _ch1.iq and, if present, the .json written by
+capture/record_campaign.py. Writes results/<condition>_metrics.csv with one line per
+record, INCLUDING excluded records and the reason for each exclusion, and
+results/phases/<condition>_run<NN>.csv with the windowed phase.
 """
-import argparse, glob, json, os
+import argparse
+import csv
+import json
+import re
+from pathlib import Path
+
 import numpy as np
+
 import coherence_lib as cl
 
-p = argparse.ArgumentParser()
-p.add_argument("--raw", default="../raw_iq")
-p.add_argument("--condition", required=True)
-p.add_argument("--sps", type=float, default=2.4e6)
-p.add_argument("--win-ms", type=float, default=100.0)
-p.add_argument("--block-ms", type=float, default=500.0)
-a = p.parse_args()
+FIELDS = ["condition", "session", "run", "included", "exclusion_reason", "jitter_deg",
+          "jitter_dof_deg", "detrended_deg", "fixed_cal_deg", "beat_hz", "beat_wander_hz",
+          "beat_slope_hz", "beat_slope_se_hz", "snr_a_db", "snr_b_db", "cw_offset_hz",
+          "deg_per_lost_sample", "n_steps", "largest_step_deg", "n_blocks", "n_samples_a",
+          "n_samples_b"]
 
-jsons = sorted(glob.glob(f"{a.raw}/{a.condition}_run*.json")) or \
-        sorted(glob.glob(f"{a.raw}/{a.condition}_run*_ch0.iq"))
-records = []
-for j in jsons:
-    base = j[:-5] if j.endswith(".json") else j[:-8]
-    fa, fb = base + "_ch0.iq", base + "_ch1.iq"
-    if os.path.exists(fa) and os.path.exists(fb):
-        records.append((os.path.basename(base), fa, fb))
 
-good, bad = [], []
-for name, fa, fb in records:
-    m = cl.analyze_pair(fa, fb, a.sps, a.win_ms, a.block_ms)
-    snr = cl.estimate_snr_db(fa, a.sps)
-    run = name.split("_run")[-1]
-    if cl.is_contaminated(m["beat_hz"], m["beat_wander_hz"]):
-        bad.append((run, m, snr))
-        print(f"  run{run}: EXCLUDED (contaminated) jitter={m['jitter_deg']:.3f}° "
-              f"beat={m['beat_hz']/1e3:.0f}кГц wander={m['beat_wander_hz']:.0f}Гц")
-    else:
-        good.append((run, m, snr))
-        print(f"  run{run}: jitter={m['jitter_deg']:.3f}°  beat={m['beat_hz']:+.1f}±"
-              f"{m['beat_wander_hz']:.1f}Гц  SNR={snr:.1f}дБ")
+def fmt(v):
+    return f"{v:.6g}" if isinstance(v, float) else v
 
-if good:
-    J = [g[1]["jitter_deg"] for g in good]
-    st = cl.summarize(J)
-    out = f"{a.raw}/{a.condition}_metrics.csv"
-    with open(out, "w") as f:
-        f.write("run,jitter_deg,beat_hz,beat_wander_hz,snr_db\n")
-        for run, m, snr in good:
-            f.write(f"{run},{m['jitter_deg']:.4f},{m['beat_hz']:.2f},"
-                    f"{m['beat_wander_hz']:.2f},{snr:.2f}\n")
-    print(f"\n{a.condition}: clean n={st['n']} (excluded {len(bad)})")
-    print(f"  jitter = {st['mean']:.3f} ± {st['std']:.3f}° (σ), 95% CI ±{st['ci95']:.3f}°")
-    print(f"→ {out}")
-else:
-    print("Нет чистых записей.")
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--raw", default="raw_iq")
+    p.add_argument("--condition", required=True)
+    p.add_argument("--out", default="results")
+    p.add_argument("--sps", type=float, default=None, help="default: from .json, else 2.4e6")
+    p.add_argument("--win-ms", type=float, default=100.0)
+    p.add_argument("--block-ms", type=float, default=500.0)
+    a = p.parse_args()
+
+    raw, out = Path(a.raw), Path(a.out)
+    (out / "phases").mkdir(parents=True, exist_ok=True)
+    rows = []
+    for fa in sorted(raw.glob(f"{a.condition}_run*_ch0.iq")):
+        name = re.sub(r"_ch0\.iq$", "", fa.name)
+        fb = raw / f"{name}_ch1.iq"
+        if not fb.exists():
+            print(f"  {name}: channel 1 missing, skipped")
+            continue
+        jp = raw / f"{name}.json"
+        meta = json.loads(jp.read_text()) if jp.exists() else {}
+        fs = a.sps or float(meta.get("sps", 2.4e6))
+        m = cl.analyze_pair(fa, fb, fs, a.win_ms, a.block_ms)
+        na, nb = cl.iq_num_samples(fa), cl.iq_num_samples(fb)
+        want = int(meta["len_s"] * fs) if "len_s" in meta else None
+        why = cl.exclusion_reasons(m, na, nb, want, meta.get("lost_reports"))
+        row = {k: m[k] for k in FIELDS if k in m}
+        row.update(condition=a.condition, session=meta.get("session", ""),
+                   run=name.split("_run")[-1], included=int(not why),
+                   exclusion_reason=";".join(why), n_samples_a=na, n_samples_b=nb)
+        rows.append(row)
+        dt = a.win_ms / 1000
+        t = np.arange(len(m["phase_total_deg"])) * dt
+        np.savetxt(out / "phases" / f"{name}.csv",
+                   np.column_stack([t, m["phase_deg"], m["phase_total_deg"]]), fmt="%.6f",
+                   delimiter=",", header="time_s,phase_beat_tracked_deg,phase_total_deg",
+                   comments="")
+        print(f"  {name}: jitter {m['jitter_deg']:.4f} deg (dof-corrected "
+              f"{m['jitter_dof_deg']:.4f}), beat {m['beat_slope_hz']:+.5f} Hz, "
+              f"steps {m['n_steps']}" + (f"  EXCLUDED: {';'.join(why)}" if why else ""))
+    if not rows:
+        raise SystemExit(f"no {a.condition}_run*_ch0.iq in {raw}")
+    f = out / f"{a.condition}_metrics.csv"
+    with open(f, "w", newline="") as fh:
+        w = csv.DictWriter(fh, FIELDS)
+        w.writeheader()
+        w.writerows([{k: fmt(v) for k, v in r.items()} for r in rows])
+    print(f"-> {f} ({sum(r['included'] for r in rows)} of {len(rows)} included)")
+
+
+if __name__ == "__main__":
+    main()
