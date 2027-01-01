@@ -10,27 +10,29 @@ described below and the two-receiver, single-tone measurement of the article.
 | Marking on the case | "DVB-T+FM+DAB, 820T2 & SDR" |
 | ICs | RTL2832U demodulator, R820T2 tuner |
 | Date on the PCB silkscreen | 2024 2 29 |
-| Reference part | position Y2, four pads, marked 28.800 MHz, about 3.3 x 2.5 mm (estimated from the photograph); passive crystal or active oscillator: not established |
+| Reference part | position Y2, four pads, marked 28.800 MHz, about 3.3 x 2.5 mm (estimated from the photograph); passive crystal (two diagonal pads connected, checked on one removed part) |
 | Clock source | Si5351A-type breakout, chip marked MS5351M |
 
 Compare your board with `figures/photos/` before starting. A board that differs in any of
 these points needs its own identification (section 2).
 
-**Active oscillator or crystal.** An active oscillator has a supply pad and drives a clock input.
-A passive crystal is connected between the two terminals of an amplifier in the receiver chip; an
-external clock is then applied to one terminal only. Which case applies to the board used here was
-not established. To find out, measure the removed part: on a four-pad crystal two diagonal pads are
-normally connected to each other (and to the metal lid), on an active oscillator normally no two pads are.
+**Active oscillator or crystal.** The board used here has a passive crystal, connected between two
+terminals of an amplifier in the receiver chip. The external clock is applied directly (DC-coupled)
+to one terminal and the other is left open. AC coupling and a reduced level were not compared.
+An active oscillator has a supply pad and drives a clock input; a board with that type was not
+tested. To tell them apart, measure the removed part: on a four-pad crystal two diagonal pads are
+normally connected to each other (and to the metal lid), on an active oscillator normally no two
+pads are.
 
 ## 2. Pad map of Y2
 
 Component side up, orientation as in the photographs:
 
 ```
-  ground          | clock is applied here
+  ground          | crystal terminal: clock is applied here
   ----------------+----------------------
-  through-hole    | unpopulated component
-  crystal hole    | position
+  crystal         | connected to ground pad inside the
+  terminal        | crystal; board trace to an unused position
 ```
 
 In the photographs (`figures/photos/p3.png`, `p4.png`) a trace leads from the upper right pad to pin 8
@@ -44,7 +46,7 @@ Check it with the board unpowered:
 ## 3. Modification
 
 1. Shield the inductor and the electrolytic capacitor next to Y2 with polyimide tape.
-2. Remove the part at Y2 with hot air (300-330 deg C) and clean the pads.
+2. Remove the crystal at Y2 with hot air (300-330 deg C) and clean the pads.
 3. Solder one PTFE-insulated lead (0.07 mm2, 100 mm, equal length for all receivers) to the upper right pad and one to the upper left (ground) pad. Leave the two lower pads open.
 4. Fix both leads mechanically where they leave the board.
 5. Repeat check 2 of section 2.

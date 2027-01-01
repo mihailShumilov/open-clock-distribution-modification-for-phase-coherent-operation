@@ -25,8 +25,8 @@ for ax in (a1,a2): ax.set_xlim(0,6); ax.set_ylim(0,6); ax.axis("off")
 # (a) baseline
 a1.set_title("(a) Stock: independent oscillators",fontsize=11,fontweight="bold")
 ant(a1,1.4,4.7); ant(a1,4.0,4.7)
-box(a1,0.5,3.6,1.8,1.0,"RTL-SDR #1\nown 28.8 MHz ref.")
-box(a1,3.1,3.6,1.8,1.0,"RTL-SDR #2\nown 28.8 MHz ref.")
+box(a1,0.5,3.6,1.8,1.0,"RTL-SDR #1\nown 28.8 MHz crystal")
+box(a1,3.1,3.6,1.8,1.0,"RTL-SDR #2\nown 28.8 MHz crystal")
 arr(a1,1.4,3.6,1.9,2.4); arr(a1,4.0,3.6,3.6,2.4)
 box(a1,1.6,1.4,2.3,1.0,"Host (Raspberry Pi)\nUSB capture")
 a1.text(3.0,0.7,"independent LO -> inter-channel\nphase rotates, beat != 0",ha="center",va="center",
