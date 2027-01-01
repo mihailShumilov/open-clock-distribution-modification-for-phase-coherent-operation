@@ -33,7 +33,9 @@ Component side up, orientation as in the photographs:
   crystal hole    | position
 ```
 
-The build notes record continuity between the upper right pad and pin 32 of the RTL2832U.
+In the photographs (`figures/photos/p3.png`, `p4.png`) a trace leads from the upper right pad to pin 8
+of the R820T2 tuner (second pin from the top on the side facing Y2). This was read from the
+photographs and not confirmed by a continuity measurement.
 
 Check it with the board unpowered:
 1. Upper left pad: continuity to the USB connector shell.
