@@ -3,8 +3,8 @@
 Reproduction package for the HardwareX article *"An open clock-distribution modification for
 phase-coherent operation of commodity RTL-SDR receivers"*, revision R2.
 
-Archived releases: v1.0 (first revision) https://doi.org/10.5281/zenodo.20633037. The R2 release
-gets its own version DOI; it is added here when the release is archived.
+Archived releases: R2 https://doi.org/10.5281/zenodo.25873410 (this package and the raw records);
+v1.0 (first revision) https://doi.org/10.5281/zenodo.20633037.
 
 **Result.** One pair of receivers, 12 records of 30 s before and 12 after the modification, one
 frequency (100 MHz). Filtered phase residual (100 ms windows, straight line removed in every
@@ -43,8 +43,9 @@ python3 analysis/aggregate_table.py data/run_table.csv --session1 data/r1/r1_val
 python3 analysis/make_figures.py --data data --out figures
 ```
 
-From the raw records (archived separately, 24 pairs, 7 GB; SHA-256 of each file is stored in the
-corresponding `.npz`):
+From the raw records (separate files `<condition>_run<NN>_ch0.iq`, `_ch1.iq` and `.json` of the
+Zenodo record, 24 pairs, 7 GB, not on GitHub). Put them in one folder, here `raw_iq`; verify them
+there with `sha256sum -c SHA256SUMS.txt` (the same values are stored in the `.npz` files):
 
 ```bash
 python3 analysis/extract_series.py --raw raw_iq --out data/series
