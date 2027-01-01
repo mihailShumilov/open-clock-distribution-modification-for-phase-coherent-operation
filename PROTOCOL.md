@@ -10,41 +10,43 @@ described below and the two-receiver, single-tone measurement of the article.
 | Marking on the case | "DVB-T+FM+DAB, 820T2 & SDR" |
 | ICs | RTL2832U demodulator, R820T2 tuner |
 | Date on the PCB silkscreen | 2024 2 29 |
-| Reference oscillator | position Y2, four-terminal can marked 28.800 MHz (active oscillator, TCXO) |
+| Reference part | position Y2, four pads, marked 28.800 MHz, about 3.3 x 2.5 mm (estimated from the photograph); passive crystal or active oscillator: not established |
+| Clock source | Si5351A-type breakout, chip marked MS5351M |
 
 Compare your board with `figures/photos/` before starting. A board that differs in any of
 these points needs its own identification (section 2).
 
-**Active oscillator or crystal.** This modification replaces an *active* oscillator, whose
-output pad drives the clock input of the RTL2832U. A two-terminal part (or a four-terminal can
-with two pads grounded) is a passive crystal connected between the crystal input and output of the
-RTL2832U. On such a board the clock has to be applied to the crystal *input* only, normally
-through a coupling capacitor. That variant was not built or tested here.
+**Active oscillator or crystal.** An active oscillator has a supply pad and drives a clock input.
+A passive crystal is connected between the two terminals of an amplifier in the receiver chip; an
+external clock is then applied to one terminal only. Which case applies to the board used here was
+not established. To find out, measure the removed part: on a four-pad crystal two diagonal pads are
+normally connected to each other (and to the metal lid), on an active oscillator normally no two pads are.
 
 ## 2. Pad map of Y2
 
 Component side up, orientation as in the photographs:
 
 ```
-  GND | OUT     OUT is connected to RTL2832U pin 32
-  ----+----
-  NC  | Vcc     Vcc is diagonal to GND
+  ground          | clock is applied here
+  ----------------+----------------------
+  through-hole    | unpopulated component
+  crystal hole    | position
 ```
 
+The build notes record continuity between the upper right pad and pin 32 of the RTL2832U.
+
 Check it with the board unpowered:
-1. GND: continuity to the USB connector shell.
-2. Vcc: the pad diagonal to GND, continuity to the ungrounded side of the nearby decoupling capacitor.
-3. OUT: continuity to the RTL2832U pin on the side facing the oscillator.
-4. OUT must have no continuity to GND or Vcc.
+1. Upper left pad: continuity to the USB connector shell.
+2. Upper right pad: no continuity to ground.
 
 ## 3. Modification
 
 1. Shield the inductor and the electrolytic capacitor next to Y2 with polyimide tape.
-2. Remove the oscillator with hot air (300-330 deg C) and clean the pads.
-3. Solder one PTFE-insulated lead (0.07 mm2, 100 mm, equal length for all receivers) to OUT and one to GND. Leave Vcc and NC open.
+2. Remove the part at Y2 with hot air (300-330 deg C) and clean the pads.
+3. Solder one PTFE-insulated lead (0.07 mm2, 100 mm, equal length for all receivers) to the upper right pad and one to the upper left (ground) pad. Leave the two lower pads open.
 4. Fix both leads mechanically where they leave the board.
-5. Repeat check 2.4.
-6. Connect OUT to CLK0 and GND to the ground of the Si5351A board. The connection is direct (DC-coupled).
+5. Repeat check 2 of section 2.
+6. Connect the clock lead to CLK0 and the ground lead to the ground of the Si5351A board. The connection is direct (DC-coupled).
    The receiver does not enumerate without this clock.
    The waveform at the receiver input was not measured; `journal/clock_check/` describes a later check at the board end of the leads.
 
