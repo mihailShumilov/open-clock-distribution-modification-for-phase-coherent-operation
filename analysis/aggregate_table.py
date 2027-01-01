@@ -1,126 +1,76 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Summary table from run_table.csv.
+
+  python3 analysis/aggregate_table.py data/run_table.csv --out data [--session1 data/r1_values.csv]
+
+Writes <out>/summary_table.csv and .md. --session1 adds the eight values of the first
+shared-clock session, for which no raw records exist.
 """
-aggregate_table.py — собрать итоговую таблицу Статьи 1 (mean±σ, 95% CI).
-
-Читает results/<condition>_metrics.csv (из batch_analyze.py), считает по каждому
-состоянию среднее, σ и 95% доверительный интервал для drift и jitter, выводит:
-  results/article_table.md   — таблица в формате статьи (markdown)
-  results/article_table.csv   — то же машиночитаемо
-  + печатает в консоль улучшение (baseline/shared) с распространением погрешности.
-
-Запуск:
-  python3 aggregate_table.py --out ../results
-
-Лицензия: MIT.
-"""
-
 import argparse
 import csv
-import glob
-import os
+from pathlib import Path
+
+import numpy as np
 
 import coherence_lib as cl
 
 
-def read_metrics(path):
-    with open(path) as f:
+def table(path):
+    with open(path, newline="") as f:
         return list(csv.DictReader(f))
 
 
-def col(rows, name):
-    out = []
-    for r in rows:
-        try:
-            out.append(float(r[name]))
-        except (ValueError, KeyError):
-            pass
-    return out
-
-
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="../results")
-    args = ap.parse_args()
+    p = argparse.ArgumentParser()
+    p.add_argument("table")
+    p.add_argument("--session1")
+    p.add_argument("--out", default="data")
+    a = p.parse_args()
+    rows = table(a.table)
+    for r in rows:
+        r["ok"] = r["included"] == "1"
 
-    files = sorted(glob.glob(os.path.join(args.out, "*_metrics.csv")))
-    files = [f for f in files if not f.endswith("measurement_log.csv")]
-    if not files:
-        raise SystemExit(f"Нет *_metrics.csv в {args.out}. Сначала batch_analyze.py.")
+    def pick(cond, col, ok=None):
+        return [float(r[col]) for r in rows if r["condition"] == cond and (ok is None or r["ok"] == ok)]
 
-    summary = {}
-    order = []
-    for fp in files:
-        cond = os.path.basename(fp).replace("_metrics.csv", "")
-        rows = read_metrics(fp)
-        drift = cl.summarize(col(rows, "drift_deg_per_s"))
-        jitter = cl.summarize(col(rows, "jitter_deg_std"))
-        snr = cl.summarize(col(rows, "snr_db"))
-        summary[cond] = {"drift": drift, "jitter": jitter, "snr": snr,
-                         "n": jitter["n"]}
-        order.append(cond)
-
-    # упорядочить: baseline первым, shared вторым
-    order.sort(key=lambda c: (0 if c == "baseline" else 1 if c == "shared" else 2, c))
-
-    # ── markdown ──
-    lines = []
-    lines.append("# Статья 1 — итоговая таблица когерентности\n")
-    lines.append("| Состояние | n | Drift, °/с (mean ± σ) | "
-                 "Residual jitter, ° (mean ± σ) | 95% CI jitter | SNR, дБ |")
-    lines.append("|---|---|---|---|---|---|")
-    for cond in order:
-        s = summary[cond]
-        d, j, sn = s["drift"], s["jitter"], s["snr"]
-        lines.append(
-            f"| {cond} | {j['n']} | "
-            f"{d['mean']:+.4f} ± {d['std']:.4f} | "
-            f"{j['mean']:.3f} ± {j['std']:.3f} | "
-            f"±{j['ci95']:.3f} | "
-            f"{sn['mean']:.1f} ± {sn['std']:.1f} |"
-        )
-    lines.append("")
-
-    # ── улучшение ──
-    if "baseline" in summary and "shared" in summary:
-        jb = summary["baseline"]["jitter"]
-        js = summary["shared"]["jitter"]
-        if js["mean"] > 0:
-            factor = jb["mean"] / js["mean"]
-            # относительная погрешность фактора ≈ корень суммы квадратов отн. погрешностей
-            rb = (jb["std"] / jb["mean"]) if jb["mean"] else 0
-            rs = (js["std"] / js["mean"]) if js["mean"] else 0
-            rel = (rb ** 2 + rs ** 2) ** 0.5
-            lines.append(f"**Улучшение джиттера:** ×{factor:.0f} "
-                         f"(±{factor*rel:.0f}, 1σ), "
-                         f"baseline {jb['mean']:.2f}° → shared {js['mean']:.3f}°.")
-            lines.append("")
-            lines.append("> Если shared-джиттер лежит на шумовом полу замера "
-                         "(см. floor_*.png), корректная формулировка — "
-                         "«≤ floor°», а фактор — нижняя оценка.")
-
-    md = "\n".join(lines) + "\n"
-    md_p = os.path.join(args.out, "article_table.md")
-    with open(md_p, "w") as f:
-        f.write(md)
-    print(md)
-    print(f"→ {md_p}")
-
-    # ── csv ──
-    csv_p = os.path.join(args.out, "article_table.csv")
-    with open(csv_p, "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["condition", "n",
-                    "drift_mean", "drift_std", "drift_ci95",
-                    "jitter_mean", "jitter_std", "jitter_ci95",
-                    "snr_mean", "snr_std"])
-        for cond in order:
-            s = summary[cond]
-            d, j, sn = s["drift"], s["jitter"], s["snr"]
-            w.writerow([cond, j["n"],
-                        f"{d['mean']:.5f}", f"{d['std']:.5f}", f"{d['ci95']:.5f}",
-                        f"{j['mean']:.4f}", f"{j['std']:.4f}", f"{j['ci95']:.4f}",
-                        f"{sn['mean']:.2f}", f"{sn['std']:.2f}"])
-    print(f"→ {csv_p}")
+    whole, seg, ali = "residual_deg", "segment_residual_deg", "aligned_residual_deg"
+    sets = [("A. Statistic of v1.0, all baseline records", pick("baseline", whole), None),
+            ("A. Statistic of v1.0, shared, included", pick("shared", whole, True), 0),
+            ("B. Statistic of v1.0, baseline without phase steps", pick("baseline", whole, True), None),
+            ("B. Statistic of v1.0, shared, included", pick("shared", whole, True), 2),
+            ("C. Statistic of v1.0, shared, no exclusions", pick("shared", whole), 0),
+            ("D. Uninterrupted segment, all baseline records", pick("baseline", seg), None),
+            ("D. Uninterrupted segment, start offset removed, all shared records", pick("shared", ali), 5)]
+    if a.session1:
+        first = [float(r["jitter_deg"]) for r in table(a.session1) if r["session"] == "S1"]
+        sets.append(("E. First shared session (values only, no raw records)", first, 0))
+    out = []
+    for name, v, ref in sets:
+        s = cl.summarize(v)
+        d = dict(subset=name, n=s["n"], mean_deg=s["mean"], sd_deg=s["std"],
+                 t_ci95_halfwidth_deg=s["ci95"], median_deg=s["median"],
+                 min_deg=min(v, default=np.nan), max_deg=max(v, default=np.nan))
+        if ref is not None and v and sets[ref][1]:
+            for tag, st in (("mean", np.mean), ("median", np.median)):
+                d[f"ratio_{tag}"], d[f"ratio_{tag}_lo"], d[f"ratio_{tag}_hi"] = cl.ratio_ci(sets[ref][1], v, st)
+        out.append(d)
+    keys = list(dict.fromkeys(k for d in out for k in d))
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    with open(Path(a.out) / "summary_table.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, keys)
+        w.writeheader()
+        w.writerows([{k: (f"{v:.5g}" if isinstance(v, float) else v) for k, v in d.items()} for d in out])
+    md = ["| Subset | n | Mean, deg | SD, deg | 95% CI (Student t) | Median, deg | Range, deg "
+          "| Baseline/subset ratio of means (95% bootstrap CI) |", "|---|---|---|---|---|---|---|---|"]
+    for d in out:
+        r = (f"{d['ratio_mean']:.1f} ({d['ratio_mean_lo']:.0f} to {d['ratio_mean_hi']:.0f})"
+             if "ratio_mean" in d else "")
+        md.append(f"| {d['subset']} | {d['n']} | {d['mean_deg']:.4f} | {d['sd_deg']:.4f} | "
+                  f"+/-{d['t_ci95_halfwidth_deg']:.4f} | {d['median_deg']:.4f} | "
+                  f"{d['min_deg']:.3f} to {d['max_deg']:.3f} | {r} |")
+    (Path(a.out) / "summary_table.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
 
 
 if __name__ == "__main__":

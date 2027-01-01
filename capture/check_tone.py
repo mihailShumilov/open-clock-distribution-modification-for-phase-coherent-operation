@@ -49,7 +49,7 @@ def main():
     raw = np.fromfile(tmp, dtype=np.uint8)
     railed = 100.0 * np.mean((raw == 0) | (raw == 255))
     f_off = cl.find_cw_offset(tmp, args.sps)
-    snr = cl.estimate_snr_db(tmp, args.sps, f_off)
+    snr = cl.estimate_snr_db(tmp, args.sps)
     os.remove(tmp)
 
     print(f"\n  CW-пик:   {f_off/1e3:+.1f} кГц от центра  "

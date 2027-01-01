@@ -17,6 +17,6 @@ A = subprocess.Popen(base + ["-d", "0", fa], stdout=subprocess.DEVNULL, stderr=s
 B = subprocess.Popen(base + ["-d", "1", fb], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 A.wait(); B.wait()
 m = cl.analyze_pair(fa, fb, g.sps)
-print(f"{datetime.datetime.now():%H:%M:%S}  бит={m['beat_hz']:+.1f}Гц  "
+print(f"{datetime.datetime.now():%H:%M:%S}  бит={m['beat_slope_hz']:+.4f}Гц  "
       f"разброс±{m['beat_wander_hz']:.1f}Гц  jitter={m['jitter_deg']:.3f}°")
 os.remove(fa); os.remove(fb); os.rmdir(d)
