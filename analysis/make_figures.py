@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Data figures of the article (Figures 6 to 10), drawn only from files in data/.
+"""Data figures of the article (Figures 5 to 9), drawn only from files in data/.
 
   python3 analysis/make_figures.py --data data --out figures
 
@@ -63,7 +63,7 @@ def main():
     raw = {r["run"]: phase(r) for r in shared}
     ali = {r["run"]: phase(r, float(r["start_offset_ms"])) for r in shared}
 
-    # Figure 6: residual of every record
+    # Figure 5: residual of every record
     fig, ax = plt.subplots(figsize=(6.2, 3.7))
     sets = [(base, "residual_deg", ORANGE), (shared, "residual_deg", BLUE), (shared, "aligned_residual_deg", BLUE)]
     for i, (rr, col, c) in enumerate(sets):
@@ -87,7 +87,7 @@ def main():
     fig.savefig(out / "fig_residual_per_record.png")
     plt.close(fig)
 
-    # Figure 7: phase over the whole record
+    # Figure 6: phase over the whole record
     fig, axs = plt.subplots(3, 1, figsize=(6.2, 6.2), sharex=True)
     for r in base:
         y = detrended(phase(r))
@@ -107,7 +107,7 @@ def main():
     fig.savefig(out / "fig_phase_timeseries.png")
     plt.close(fig)
 
-    # Figure 8: integration window
+    # Figure 7: integration window
     wins = np.array([1, 2, 5, 10, 20, 50, 100, 200])
     fig, ax = plt.subplots(figsize=(6.2, 3.6))
     for run, c, m in (("04", BLUE, "o"), ("08", ORANGE, "s")):
@@ -135,7 +135,7 @@ def main():
     fig.savefig(out / "fig_window_sweep.png")
     plt.close(fig)
 
-    # Figure 9: noise added to one record, 10 realisations per level
+    # Figure 8: noise added to one record, 10 realisations per level
     w = [q for q in table(data / "snr_sweep_shared_run08.csv") if float(q["align_ms"]) != 0]
     lv = sorted({float(q["added_rms_counts"]) for q in w})
     k = cl.detrend_factor(5)
@@ -167,7 +167,7 @@ def main():
     fig.savefig(out / "fig_snr_sweep.png")
     plt.close(fig)
 
-    # Figure 10: detrending interval and lag
+    # Figure 9: detrending interval and lag
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 3.5), sharey=False)
     ks = np.array([5, 10, 20, 50, 100, 150, 290])
     ls_ = np.unique(np.round(np.geomspace(1, 100, 13)).astype(int))
